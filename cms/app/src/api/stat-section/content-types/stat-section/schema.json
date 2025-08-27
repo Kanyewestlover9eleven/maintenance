@@ -1,0 +1,32 @@
+{
+  "kind": "collectionType",
+  "collectionName": "stat_sections",
+  "info": {
+    "singularName": "stat-section",
+    "pluralName": "stat-sections",
+    "displayName": "StatSection"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "Title": {
+      "type": "string"
+    },
+    "image": {
+      "type": "media",
+      "multiple": false,
+      "required": false,
+      "allowedTypes": [
+        "images",
+        "videos",
+        "audios",
+        "files"
+      ]
+    },
+    "Description": {
+      "type": "text"
+    }
+  }
+}
