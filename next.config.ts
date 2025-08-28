@@ -5,6 +5,7 @@ const nextConfig: NextConfig = {
     ignoreDuringBuilds: true, // ✅ ignore ESLint errors during production build
   },
 
+  images: {
   remotePatterns: [
   {
     protocol: "http",
@@ -12,7 +13,9 @@ const nextConfig: NextConfig = {
     port: "1337", // or omit if standard ports
     pathname: "/uploads/**",
   },
+  
 ],
+  },
 
 };
 
