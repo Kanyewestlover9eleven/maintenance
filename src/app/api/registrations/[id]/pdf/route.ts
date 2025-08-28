@@ -1,6 +1,7 @@
 // src/app/api/registrations/[id]/pdf/route.ts
 import { NextResponse } from "next/server";
 import { PrismaClient } from "@prisma/client";
+import { arrayBuffer } from "stream/consumers";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -225,7 +226,10 @@ export async function GET(
   }
 
   const bytes = await pdfDoc.save(); // Uint8Array
-  return new NextResponse(bytes, {
+  
+  const arrayBuffer = bytes.slice().buffer;
+
+  return new NextResponse(arrayBuffer, {
     headers: {
       "Content-Type": "application/pdf",
       "Content-Disposition": `inline; filename="registration-${reg.id}.pdf"`,
