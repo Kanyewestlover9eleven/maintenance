@@ -14,11 +14,16 @@ export default function Footer() {
             <div className="text-sm">
               <p className="font-medium">Dayak Chamber of Commerce & Industry</p>
               <p className="mt-1">
-                <strong>Address:</strong> Panggau Dayak Tower B, Jalan Ong Tiang Swee,
-                Taman Liong Seng, 93200 Kuching, Sarawak
+                <strong>Address:</strong> 1st Floor, Dayak Chamber Tower, Jalan Ong Tiang Swee, 93200 Kuching, Sarawak
               </p>
               <p>
-                <strong>Phone:</strong> +60 82-123456
+                <strong>Phone:</strong> +60 14-808-8097
+              </p>
+              <p>
+                <strong>Line:</strong> +60 82-425-821
+              </p>
+              <p>
+                <strong>FAX:</strong> +60 82-422-806
               </p>
               <p>
                 <strong>Email:</strong> dcci.secretariat@gmail.com

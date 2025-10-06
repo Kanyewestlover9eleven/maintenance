@@ -370,7 +370,7 @@ export default function ContactPage() {
                     </div>
                     <div>
                       <p className="font-medium text-gray-900">Address</p>
-                      <p className="text-gray-600">Panggau Dayak Tower B, Jalan Ong Tiang Swee, Taman Liong Seng, 93200 Kuching, Sarawak</p>
+                      <p className="text-gray-600">1st Floor, Dayak Chamber Tower, Jalan Ong Tiang Swee, 93200 Kuching, Sarawak</p>
                     </div>
                   </div>
                   <div className="flex items-center">
@@ -381,7 +381,7 @@ export default function ContactPage() {
                     </div>
                     <div>
                       <p className="font-medium text-gray-900">Phone</p>
-                      <p className="text-gray-600">+60 82-123456</p>
+                      <p className="text-gray-600">+60 82-425-821</p>
                     </div>
                   </div>
                   <div className="flex items-center">

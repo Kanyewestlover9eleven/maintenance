@@ -19,7 +19,7 @@ import {
   Tooltip,
   Collapse,
 } from "@mui/material";
-import Grid from "@mui/material/Grid"; // Grid v2 (size={{ xs, md }})
+import Grid from "@mui/material/Grid";
 import {
   ResponsiveContainer,
   BarChart,
@@ -111,8 +111,8 @@ export default function ReportsFeaturePage() {
   return (
     <Box className="space-y-6">
       {/* Page header */}
-      <Box className="flex items-center justify-between">
-        <Typography variant="h4">Reports</Typography>
+      <Box className="flex items-center justify-between py-2">
+        <Typography variant="h4" fontWeight="bold">Reports</Typography>
         <div className="flex gap-2">
           <Button
             variant="outlined"
@@ -131,7 +131,7 @@ export default function ReportsFeaturePage() {
               refresh();
             }}
           >
-            Reset
+            Reset All
           </Button>
           <Button variant="contained" onClick={() => window.open(`/api/reports/export?${qs}`, "_blank")}>
             Export CSV
@@ -139,38 +139,42 @@ export default function ReportsFeaturePage() {
         </div>
       </Box>
 
-      {/* KPI row */}
-      <Grid container spacing={2}>
+      {/* KPI Summary Cards */}
+      <Grid container spacing={3}>
         <Grid size={{ xs: 12, md: 4 }}>
-          <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
-            <Typography variant="overline" color="text.secondary">
-              Total in Range
+          <Paper variant="outlined" sx={{ p: 3, borderRadius: 2, textAlign: 'center', boxShadow: 1 }}>
+            <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+              Total Records
             </Typography>
-            <Typography variant="h4">{fmt(total)}</Typography>
+            <Typography variant="h3" fontWeight="bold" color="primary.main">
+              {fmt(total)}
+            </Typography>
             <Typography variant="caption" color="text.secondary">
-              {from || "—"} → {to || "—"}
+              {from || "—"} to {to || "—"}
             </Typography>
           </Paper>
         </Grid>
         <Grid size={{ xs: 12, md: 4 }}>
-          <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
-            <Typography variant="overline" color="text.secondary">
+          <Paper variant="outlined" sx={{ p: 3, borderRadius: 2, textAlign: 'center', boxShadow: 1 }}>
+            <Typography variant="subtitle2" color="text.secondary" gutterBottom>
               Grouped By
             </Typography>
-            <Typography variant="h6" sx={{ textTransform: "capitalize" }}>
+            <Typography variant="h5" fontWeight="medium" textTransform="capitalize">
               {groupBy}
             </Typography>
             <Typography variant="caption" color="text.secondary">
-              Buckets: {agg.length}
+              {agg.length} categories
             </Typography>
           </Paper>
         </Grid>
         <Grid size={{ xs: 12, md: 4 }}>
-          <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
-            <Typography variant="overline" color="text.secondary">
-              Top Bucket
+          <Paper variant="outlined" sx={{ p: 3, borderRadius: 2, textAlign: 'center', boxShadow: 1 }}>
+            <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+              Leading Category
             </Typography>
-            <Typography variant="h6">{top ? `${top.label}` : "—"}</Typography>
+            <Typography variant="h5" fontWeight="medium">
+              {top ? `${top.label}` : "—"}
+            </Typography>
             <Typography variant="caption" color="text.secondary">
               {top ? fmt(top.count) : "No data"}
             </Typography>
@@ -178,12 +182,17 @@ export default function ReportsFeaturePage() {
         </Grid>
       </Grid>
 
-      {/* Controls */}
-      <Paper variant="outlined" sx={{ p: 3, borderRadius: 2 }}>
-        <Grid container spacing={2}>
-          <Grid size={{ xs: 12, md: 3 }}>
+      {/* Filter Panel */}
+      <Paper variant="outlined" sx={{ p: 3, borderRadius: 2, boxShadow: 1 }}>
+        <Typography variant="h6" fontWeight="bold" gutterBottom>
+          Filter Options
+        </Typography>
+
+        <Grid container spacing={3}>
+          {/* Date Range */}
+          <Grid size={{ xs: 12, sm: 6, md: 3 }}>
             <TextField
-              label="From"
+              label="Start Date"
               type="date"
               value={from}
               onChange={(e) => setFrom(e.target.value)}
@@ -191,9 +200,9 @@ export default function ReportsFeaturePage() {
               fullWidth
             />
           </Grid>
-          <Grid size={{ xs: 12, md: 3 }}>
+          <Grid size={{ xs: 12, sm: 6, md: 3 }}>
             <TextField
-              label="To"
+              label="End Date"
               type="date"
               value={to}
               onChange={(e) => setTo(e.target.value)}
@@ -201,52 +210,59 @@ export default function ReportsFeaturePage() {
               fullWidth
             />
           </Grid>
-          <Grid size={{ xs: 12, md: 3 }}>
+
+          {/* Group By */}
+          <Grid size={{ xs: 12, sm: 6, md: 3 }}>
             <FormControl fullWidth>
-              <InputLabel id="groupBy">Group By</InputLabel>
+              <InputLabel>Group Data By</InputLabel>
               <Select
-                labelId="groupBy"
-                label="Group By"
                 value={groupBy}
                 onChange={(e) => setGroupBy(e.target.value as any)}
+                label="Group Data By"
               >
                 <MenuItem value="region">Region</MenuItem>
                 <MenuItem value="industryType">Industry</MenuItem>
                 <MenuItem value="gender">Gender</MenuItem>
                 <MenuItem value="status">Status</MenuItem>
-                <MenuItem value="ageBand">Age Band</MenuItem>
-              </Select>
-            </FormControl>
-          </Grid>
-          <Grid size={{ xs: 12, md: 3 }}>
-            <FormControl fullWidth>
-              <InputLabel id="chartType">Chart</InputLabel>
-              <Select labelId="chartType" label="Chart" value={chart} onChange={(e) => setChart(e.target.value as any)}>
-                <MenuItem value="bar">Bar</MenuItem>
-                <MenuItem value="pie">Pie</MenuItem>
+                <MenuItem value="ageBand">Age Group</MenuItem>
               </Select>
             </FormControl>
           </Grid>
 
-          <Grid size={{ xs: 12, md: 3 }}>
+          {/* Chart Type */}
+          <Grid size={{ xs: 12, sm: 6, md: 3 }}>
             <FormControl fullWidth>
-              <InputLabel id="gran">Time Granularity</InputLabel>
+              <InputLabel>Display As</InputLabel>
               <Select
-                labelId="gran"
-                label="Time Granularity"
+                value={chart}
+                onChange={(e) => setChart(e.target.value as any)}
+                label="Display As"
+              >
+                <MenuItem value="bar">Bar Chart</MenuItem>
+                <MenuItem value="pie">Pie Chart</MenuItem>
+              </Select>
+            </FormControl>
+          </Grid>
+
+          {/* Time Granularity */}
+          <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+            <FormControl fullWidth>
+              <InputLabel>Time Interval</InputLabel>
+              <Select
                 value={granularity}
                 onChange={(e) => setGranularity(e.target.value as any)}
+                label="Time Interval"
               >
-                <MenuItem value="day">Day</MenuItem>
-                <MenuItem value="month">Month</MenuItem>
-                <MenuItem value="year">Year</MenuItem>
+                <MenuItem value="day">Daily</MenuItem>
+                <MenuItem value="month">Monthly</MenuItem>
+                <MenuItem value="year">Yearly</MenuItem>
               </Select>
             </FormControl>
           </Grid>
 
-          {/* Quick ranges */}
-          <Grid size={{ xs: 12, md: 9 }} className="flex items-end gap-2">
-            <Tooltip title="From first day of this month to today">
+          {/* Quick Actions */}
+          <Grid size={{ xs: 12, sm: 6, md: 9 }} className="flex items-end gap-2">
+            <Tooltip title="Show data from the start of this month to today">
               <Button
                 size="small"
                 onClick={() => {
@@ -259,12 +275,12 @@ export default function ReportsFeaturePage() {
                 This Month
               </Button>
             </Tooltip>
-            <Tooltip title="Year to date">
+            <Tooltip title="Show data from January 1st to today">
               <Button size="small" onClick={() => { setFrom(ytdStr); setTo(todayStr); }}>
-                YTD
+                Year to Date
               </Button>
             </Tooltip>
-            <Tooltip title="Clear dates (all time)">
+            <Tooltip title="Show all available data">
               <Button size="small" onClick={() => { setFrom(""); setTo(""); }}>
                 All Time
               </Button>
@@ -274,41 +290,67 @@ export default function ReportsFeaturePage() {
             </Button>
           </Grid>
 
-          {/* Simple filters */}
+          {/* Main Filters */}
           <Grid size={{ xs: 12, md: 4 }}>
-            <TagInput label="Status" value={status} onChange={setStatus} placeholder="ACTIVE, INACTIVE, DECEASED" />
+            <TagInput
+              label="Filter by Status"
+              value={status}
+              onChange={setStatus}
+              placeholder="e.g., ACTIVE, INACTIVE"
+            />
           </Grid>
           <Grid size={{ xs: 12, md: 4 }}>
-            <TagInput label="Region" value={region} onChange={setRegion} placeholder="Kuching, Miri" />
+            <TagInput
+              label="Filter by Region"
+              value={region}
+              onChange={setRegion}
+              placeholder="e.g., Kuching, Miri"
+            />
           </Grid>
           <Grid size={{ xs: 12, md: 4 }}>
-            <TagInput label="Industry" value={industry} onChange={setIndustry} placeholder="Construction, Oil & Gas" />
+            <TagInput
+              label="Filter by Industry"
+              value={industry}
+              onChange={setIndustry}
+              placeholder="e.g., Construction, Oil & Gas"
+            />
           </Grid>
 
-          {/* Advanced */}
+          {/* Advanced Filters Toggle */}
           <Grid size={{ xs: 12 }}>
-            <Button size="small" onClick={() => setShowAdvanced((v) => !v)}>
-              {showAdvanced ? "Hide advanced filters" : "Show advanced filters"}
+            <Button
+              size="small"
+              onClick={() => setShowAdvanced((v) => !v)}
+              sx={{ textTransform: 'none', fontWeight: 'medium' }}
+            >
+              {showAdvanced ? "Hide Advanced Filters" : "Show Advanced Filters"}
             </Button>
           </Grid>
+
+          {/* Advanced Filters */}
           <Grid size={{ xs: 12 }}>
             <Collapse in={showAdvanced} unmountOnExit>
               <Grid container spacing={2}>
                 <Grid size={{ xs: 12, md: 6 }}>
-                  <TagInput label="Gender" value={gender} onChange={setGender} placeholder="M, F" />
+                  <TagInput
+                    label="Filter by Gender"
+                    value={gender}
+                    onChange={setGender}
+                    placeholder="e.g., M, F"
+                  />
                 </Grid>
-                <Grid size={{ xs: 6, md: 3 }}>
+                <Grid size={{ xs: 12, md: 3 }}>
                   <TextField
-                    label="Age ≥"
+                    label="Minimum Age"
                     type="number"
                     value={ageMin}
                     onChange={(e) => setAgeMin(e.target.value)}
                     fullWidth
                   />
                 </Grid>
-                <Grid size={{ xs: 6, md: 3 }}>
+                <Grid size={{ xs: 12, md: 3 }}>
                   <TextField
-                    label="Age ≤"
+                    label="Maximum Age"
                     type="number"
                     value={ageMax}
                     onChange={(e) => setAgeMax(e.target.value)}
@@ -319,10 +361,13 @@ export default function ReportsFeaturePage() {
             </Collapse>
           </Grid>
 
-          {/* Active chips */}
+          {/* Active Filters */}
           {activeChips.length > 0 && (
             <Grid size={{ xs: 12 }}>
-              <Divider sx={{ my: 1.5 }} />
+              <Divider sx={{ my: 2 }} />
+              <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+                Active Filters
+              </Typography>
               <div className="flex flex-wrap gap-1">
                 {activeChips.map((c, i) => (
                   <Chip key={`${c.k}-${c.v}-${i}`} label={`${c.k}: ${c.v}`} size="small" />
@@ -333,7 +378,7 @@ export default function ReportsFeaturePage() {
                     setStatus([]); setGender([]); setRegion([]); setIndustry([]); setAgeMin(""); setAgeMax("");
                   }}
                 >
-                  Clear
+                  Clear All
                 </Button>
               </div>
             </Grid>
@@ -341,61 +386,79 @@ export default function ReportsFeaturePage() {
         </Grid>
       </Paper>
 
-      {/* Aggregate chart */}
-      <Paper variant="outlined" sx={{ p: 3, borderRadius: 2 }}>
-        <Typography variant="h6" gutterBottom>
-          {`Aggregate by ${groupBy}`}
-        </Typography>
-        {aggLoading ? (
-          <Typography>Loading…</Typography>
-        ) : agg.length === 0 ? (
-          <Typography color="text.secondary">No data for the selected range/filters.</Typography>
-        ) : chart === "bar" ? (
-          <ResponsiveContainer width="100%" height={320}>
-            <BarChart data={agg}>
-              <XAxis dataKey="label" />
-              <YAxis allowDecimals={false} />
-              <ReTooltip />
-              <Legend />
-              <Bar dataKey="count" name="Count" fill="#6366F1" />
-            </BarChart>
-          </ResponsiveContainer>
-        ) : (
-          <ResponsiveContainer width="100%" height={320}>
-            <PieChart>
-              <Pie data={agg} dataKey="count" nameKey="label" cx="50%" cy="50%" outerRadius={110} label>
-                {agg.map((_, i) => (
-                  <Cell key={i} fill={COLORS[i % COLORS.length]} />
-                ))}
-              </Pie>
-              <Legend />
-              <ReTooltip />
-            </PieChart>
-          </ResponsiveContainer>
-        )}
-      </Paper>
-
-      {/* Time series */}
-      <Paper variant="outlined" sx={{ p: 3, borderRadius: 2 }}>
-        <Typography variant="h6" gutterBottom>
-          New Registrations Over Time
-        </Typography>
-        {tsLoading ? (
-          <Typography>Loading…</Typography>
-        ) : ts.length === 0 ? (
-          <Typography color="text.secondary">No data for the selected period.</Typography>
-        ) : (
-          <ResponsiveContainer width="100%" height={280}>
-            <LineChart data={ts}>
-              <XAxis dataKey="date" />
-              <YAxis allowDecimals={false} />
-              <ReTooltip />
-              <Legend />
-              <Line type="monotone" dataKey="count" name="Registrations" stroke="#10B981" strokeWidth={2} dot={false} />
-            </LineChart>
-          </ResponsiveContainer>
-        )}
-      </Paper>
+      {/* Charts Section */}
+      <Grid container spacing={3}>
+        <Grid size={{ xs: 12, lg: 6 }}>
+          {/* Aggregate Chart */}
+          <Paper variant="outlined" sx={{ p: 3, borderRadius: 2, boxShadow: 1, height: '100%' }}>
+            <Typography variant="h6" fontWeight="bold" gutterBottom>
+              Data Breakdown by {groupBy}
+            </Typography>
+            {aggLoading ? (
+              <Typography>Loading chart data...</Typography>
+            ) : agg.length === 0 ? (
+              <Typography color="text.secondary">No data matches your current filters.</Typography>
+            ) : chart === "bar" ? (
+              <ResponsiveContainer width="100%" height={320}>
+                <BarChart data={agg}>
+                  <XAxis dataKey="label" angle={-45} textAnchor="end" height={80} />
+                  <YAxis allowDecimals={false} />
+                  <ReTooltip />
+                  <Bar dataKey="count" name="Count" fill="#6366F1" />
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
+              <ResponsiveContainer width="100%" height={320}>
+                <PieChart>
+                  <Pie 
+                    data={agg} 
+                    dataKey="count" 
+                    nameKey="label" 
+                    cx="50%" 
+                    cy="50%" 
+                    outerRadius={100} 
+                    label
+                  >
+                    {agg.map((_, i) => (
+                      <Cell key={i} fill={COLORS[i % COLORS.length]} />
+                    ))}
+                  </Pie>
+                  <ReTooltip />
+                </PieChart>
+              </ResponsiveContainer>
+            )}
+          </Paper>
+        </Grid>
+        <Grid size={{ xs: 12, lg: 6 }}>
+          {/* Time Series Chart */}
+          <Paper variant="outlined" sx={{ p: 3, borderRadius: 2, boxShadow: 1, height: '100%' }}>
+            <Typography variant="h6" fontWeight="bold" gutterBottom>
+              Registration Trends Over Time
+            </Typography>
+            {tsLoading ? (
+              <Typography>Loading time series data...</Typography>
+            ) : ts.length === 0 ? (
+              <Typography color="text.secondary">No registrations recorded in this period.</Typography>
+            ) : (
+              <ResponsiveContainer width="100%" height={320}>
+                <LineChart data={ts}>
+                  <XAxis dataKey="date" />
+                  <YAxis allowDecimals={false} />
+                  <ReTooltip />
+                  <Line 
+                    type="monotone" 
+                    dataKey="count" 
+                    name="Registrations" 
+                    stroke="#10B981" 
+                    strokeWidth={2} 
+                    dot={false} 
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            )}
+          </Paper>
+        </Grid>
+      </Grid>
     </Box>
   );
 }

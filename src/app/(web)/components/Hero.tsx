@@ -10,7 +10,7 @@ export default function Hero() {
       {/* Background */}
       <div className="absolute inset-0">
         <Image
-          src="/building.png"
+          src="/dayakchamber.jpg"
           alt="Construction site"
           fill
           className="object-cover brightness-75"

@@ -83,7 +83,7 @@ export default function FaqWidget() {
         >
           {/* header */}
           <div className="flex items-center justify-between bg-[#4B5043] text-white p-3 rounded-t-lg">
-            <span className="font-medium">Jang AI</span>
+            <span className="font-medium">Mang AI</span>
             <button 
               onClick={() => setOpen(false)} 
               aria-label="Close Chat"
