@@ -10,16 +10,26 @@ import {
   TextField,
   InputAdornment,
   IconButton,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
+  Alert
 } from "@mui/material";
 import { Search, X } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 
+// Import the ImportExcel component (assuming it's still in the components folder)
 import AddContractorForm from "./components/AddContractorForm";
 import EditContractorForm from "./components/EditContractorForm";
-import ImportExcel from "./components/ImportExcel";
-
+// NOTE: We no longer need the standalone ImportExcel modal wrapper here
+// import ImportExcel from "./components/ImportExcel";
 import { Contractor } from "./types";
 import { useContractors } from "./hooks/useContractors";
+
+// Dynamically import the ImportExcel component to avoid potential SSR issues if needed
+const ImportExcelComponent = React.lazy(() => import("./components/ImportExcel"));
 
 export default function ContractorsPage() {
   const qc = useQueryClient();
@@ -47,8 +57,39 @@ export default function ContractorsPage() {
 
   // ── UI state ──
   const [isAddOpen, setAddOpen] = useState(false);
-  const [isImportOpen, setImportOpen] = useState(false);
+  const [isImportOpen, setImportOpen] = useState(false); // NEW: State for import modal
   const [editing, setEditing] = useState<Contractor | null>(null);
+  // (Delete state remains as before)
+  const [deleting, setDeleting] = useState<Contractor | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  // NEW: Handle import success (closes the modal)
+  const handleImportSuccess = () => {
+    setImportOpen(false);
+    qc.invalidateQueries({ queryKey: ["contractors"] });
+  };
+
+  // NEW: Handle delete confirmation
+  const handleDeleteConfirm = async () => {
+    if (!deleting) return;
+
+    try {
+      setDeleteError(null);
+      const response = await fetch(`/api/contractors/${deleting.id}`, {
+        method: "DELETE",
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Failed to delete member");
+      }
+
+      qc.invalidateQueries({ queryKey: ["contractors"] });
+      setDeleting(null);
+    } catch (error: any) {
+      setDeleteError(error.message || "Failed to delete member");
+    }
+  };
 
   // ── Columns ──
   const columns: GridColDef<Contractor>[] = [
@@ -85,25 +126,35 @@ export default function ContractorsPage() {
       renderCell: (p) =>
         p.row.createdAt ? new Date(p.row.createdAt).toLocaleDateString() : "",
     },
+    // UPDATE: Actions column to include delete button
     {
       field: "actions",
       headerName: "Actions",
-      width: 140,
+      width: 200, // Increased width to accommodate two buttons
       renderCell: (p: GridRenderCellParams<Contractor>) => (
-        <Button
-          color="inherit"
-          size="small"
-          onClick={() =>
-            setEditing({
-              ...p.row,
-              // normalize undefined → null for strict consumer types
-              name: p.row.name ?? null,
-              gender: p.row.gender ?? null,
-            } as Contractor)
-          }
-        >
-          Edit
-        </Button>
+        <div className="flex gap-2">
+          <Button
+            color="inherit"
+            size="small"
+            onClick={() =>
+              setEditing({
+                ...p.row,
+                // normalize undefined → null for strict consumer types
+                name: p.row.name ?? null,
+                gender: p.row.gender ?? null,
+              } as Contractor)
+            }
+          >
+            Edit
+          </Button>
+          <Button
+            color="error"
+            size="small"
+            onClick={() => setDeleting(p.row)} // Set the contractor to delete
+          >
+            Delete
+          </Button>
+        </div>
       ),
     },
   ];
@@ -162,10 +213,11 @@ export default function ContractorsPage() {
             }}
           />
 
+          {/* Update Import Button to open Dialog */}
           <Button
             variant="contained"
             color="success"
-            onClick={() => setImportOpen(true)}
+            onClick={() => setImportOpen(true)} // Open the dialog
             sx={{ borderRadius: 2, textTransform: "none", px: 2.5 }}
           >
             + Import Excel
@@ -235,7 +287,64 @@ export default function ContractorsPage() {
         </Paper>
       </div>
 
-      {/* Add Modal */}
+      {/* NEW: Import Excel Dialog */}
+      <Dialog
+        open={isImportOpen}
+        onClose={() => setImportOpen(false)}
+        aria-labelledby="import-dialog-title"
+        maxWidth="md" // Adjust width as needed
+        fullWidth
+      >
+        <DialogTitle id="import-dialog-title" sx={{ backgroundColor: "#003554", color: "white" }}>
+          Import from Excel
+        </DialogTitle>
+        <DialogContent dividers sx={{ backgroundColor: "#003554", color: "white", minHeight: "300px" }}>
+          {/* Use Suspense for lazy-loaded component */}
+          <React.Suspense fallback={<Typography>Loading import form...</Typography>}>
+            <ImportExcelComponent onSuccess={handleImportSuccess} />
+          </React.Suspense>
+        </DialogContent>
+        <DialogActions sx={{ backgroundColor: "#003554" }}>
+          <Button onClick={() => setImportOpen(false)} sx={{ color: "white" }}>
+            Close
+          </Button>
+          {/* The ImportExcel component handles its own submit/import button */}
+        </DialogActions>
+      </Dialog>
+
+      {/* Delete Confirmation Dialog (as before) */}
+      <Dialog
+        open={!!deleting}
+        onClose={() => setDeleting(null)}
+        aria-labelledby="delete-dialog-title"
+        aria-describedby="delete-dialog-description"
+      >
+        <DialogTitle id="delete-dialog-title">
+          Confirm Deletion
+        </DialogTitle>
+        <DialogContent>
+          <DialogContentText id="delete-dialog-description">
+            Are you sure you want to delete member <strong>{deleting?.name}</strong>? This action cannot be undone.
+          </DialogContentText>
+          {deleteError && (
+            <Alert severity="error" sx={{ mt: 2 }}>
+              {deleteError}
+            </Alert>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setDeleting(null)}>Cancel</Button>
+          <Button 
+            onClick={handleDeleteConfirm} 
+            color="error"
+            variant="contained"
+          >
+            Delete
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Add Modal (as before) */}
       {isAddOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-40 backdrop-blur-sm">
           <div className="relative bg-[#003554] p-8 rounded-2xl shadow-lg w-11/12 max-w-md max-h-[80vh] overflow-auto">
@@ -252,24 +361,7 @@ export default function ContractorsPage() {
         </div>
       )}
 
-      {/* Import Modal */}
-      {isImportOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-40 backdrop-blur-sm">
-          <div className="relative bg-[#003554] p-8 rounded-2xl shadow-lg w-11/12 max-w-md max-h-[80vh] overflow-auto">
-            <button onClick={() => setImportOpen(false)} className="absolute top-3 right-3 text-white hover:text-gray-300">
-              ✕
-            </button>
-            <ImportExcel
-              onSuccess={() => {
-                setImportOpen(false);
-                qc.invalidateQueries({ queryKey: ["contractors"] });
-              }}
-            />
-          </div>
-        </div>
-      )}
-
-      {/* Edit Modal */}
+      {/* Edit Modal (as before) */}
       {editing && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-40 backdrop-blur-sm">
           <div className="relative bg-[#003554] p-8 rounded-2xl shadow-lg w-11/12 max-w-md max-h-[80vh] overflow-auto">

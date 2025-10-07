@@ -28,11 +28,16 @@ export async function strapiGet<T>(path: string, init?: FetchInit): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-export function strapiImg(u?: string) {
+// src/lib/strapi.ts
+// ... other code ...
+
+export function strapiImg(u?: string): string | null { // <-- Ensure this type annotation exists
   if (!u || !BASE) return null;
   try {
     const url = new URL(u, BASE);
     if (url.hostname === "0.0.0.0") url.hostname = "localhost";
     return url.href;
-  } catch { return null; }
+  } catch { 
+    return null; 
+  }
 }

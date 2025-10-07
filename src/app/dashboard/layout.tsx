@@ -5,7 +5,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import { Home, Users, Activity, FileText, Mail, LogOut } from "lucide-react";
+import { Home, Users, Activity, FileText, Mail, LogOut, Archive } from "lucide-react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider, createTheme } from "@mui/material/styles";
 import CssBaseline from "@mui/material/CssBaseline";
@@ -22,6 +22,7 @@ const navItems = [
   { label: "Registrations",  href: "/dashboard/registrations", icon: Activity },
   { label: "Reports",        href: "/dashboard/reports",       icon: FileText },
   { label: "Blast",          href: "/dashboard/blast",         icon: Mail },
+  { label: "Inquiries",      href: "/dashboard/inquiries",     icon: Archive },
 ];
 
 const darkTheme = createTheme({

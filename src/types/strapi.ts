@@ -38,6 +38,7 @@ export type StrapiOne<T> = {
 };
 
 export type MediaItem = {
+  images: boolean;
   id: number;
   name: string;
   url: string;                 // absolute URL

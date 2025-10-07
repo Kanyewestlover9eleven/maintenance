@@ -276,11 +276,29 @@ export default function ContactPage() {
     }
   };
 
-  const submitInquiry = (e: React.FormEvent) => {
-    e.preventDefault();
+
+// In your contact page, replace the submitInquiry function:
+const submitInquiry = async (e: React.FormEvent) => {
+  e.preventDefault();
+  
+  try {
+    const response = await fetch("/api/inquiries", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(inquiry),
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || "Failed to submit inquiry");
+    }
+
     alert(`Thanks, ${inquiry.name}. We’ll be in touch.`);
     setInquiry({ name: "", email: "", message: "" });
-  };
+  } catch (error: any) {
+    alert(error.message || "Failed to submit inquiry. Please try again.");
+  }
+};
 
   return (
     <section className="py-16 bg-gradient-to-b from-gray-50 to-white">

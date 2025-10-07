@@ -1,7 +1,7 @@
 // src/app/(web)/facilities/page.tsx
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useQuery, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 type Facility = {
@@ -9,10 +9,92 @@ type Facility = {
   slug: string;
   name: string;
   description: string | null;
-  photo: string;
+  photos: string[]; // Changed from 'photo' to 'photos' - an array of image URLs
   ctaLabel: string;
   ctaUrl: string;
 };
+
+// Sub-component for the image slider within each facility card
+function ImageSlider({ photos }: { photos: string[] }) {
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const intervalRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Function to go to the next image
+  const nextImage = () => {
+    setCurrentIndex((prevIndex) => (prevIndex + 1) % photos.length);
+  };
+
+  // Function to go to a specific image
+  const goToImage = (index: number) => {
+    setCurrentIndex(index);
+    // Optionally, reset the auto-advance timer when manually selected
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+    }
+    intervalRef.current = setInterval(nextImage, 5000); // Restart timer
+  };
+
+  // Set up the auto-advance interval
+  useEffect(() => {
+    intervalRef.current = setInterval(nextImage, 5000); // Change image every 5 seconds
+    return () => {
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+      }
+    };
+  }, [photos.length]); // Re-initialize interval if the number of images changes
+
+  // Stop auto-advance when the slider is hovered
+  const handleMouseEnter = () => {
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+    }
+  };
+
+  // Resume auto-advance when the mouse leaves
+  const handleMouseLeave = () => {
+    intervalRef.current = setInterval(nextImage, 5000);
+  };
+
+  if (photos.length === 0) {
+    return <div className="h-48 bg-gray-200 flex items-center justify-center">No Image</div>; // Placeholder if no photos
+  }
+
+  return (
+    <div 
+      className="h-48 overflow-hidden relative group"
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+    >
+      {photos.map((photo, index) => (
+        <img
+          key={index}
+          src={photo}
+          alt={`Facility ${index + 1}`}
+          className={`w-full h-full object-cover transition-opacity duration-500 ${
+            index === currentIndex ? "opacity-100" : "opacity-0 absolute inset-0"
+          } ${index === currentIndex ? "" : "hidden"}`} // Ensure only one image is visible at a time
+        />
+      ))}
+      {/* Optional: Indicators/Dots */}
+      {photos.length > 1 && (
+        <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2 flex space-x-1">
+          {photos.map((_, idx) => (
+            <button
+              key={idx}
+              onClick={() => goToImage(idx)}
+              className={`w-2 h-2 rounded-full ${
+                idx === currentIndex ? "bg-white" : "bg-gray-400"
+              }`}
+              aria-label={`Go to image ${idx + 1}`}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 
 function FacilitiesPageInner() {
   const { data, isLoading, isError, error } = useQuery({
@@ -67,13 +149,8 @@ function FacilitiesPageInner() {
             key={facility.id}
             className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition-all duration-300 hover:shadow-lg hover:-translate-y-1"
           >
-            <div className="h-48 overflow-hidden">
-              <img
-                src={facility.photo || "/placeholder.jpg"}
-                alt={facility.name}
-                className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
-              />
-            </div>
+            {/* Use the ImageSlider component instead of a single img tag */}
+            <ImageSlider photos={facility.photos} />
             <div className="p-6">
               <h2 className="text-xl font-semibold mb-3">{facility.name}</h2>
               {facility.description && (

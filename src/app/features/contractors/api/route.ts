@@ -1,3 +1,4 @@
+// src/app/api/contractors/route.ts
 import { NextResponse } from "next/server";
 import { PrismaClient, MemberStatus, Prisma } from "@prisma/client";
 
@@ -66,4 +67,34 @@ export async function POST(req: Request) {
   });
 
   return NextResponse.json(created, { status: 201 });
+}
+
+// NEW: DELETE method to handle deletion
+export async function DELETE(req: Request) {
+  // Extract the ID from the URL (assuming /api/contractors/:id)
+  const url = new URL(req.url);
+  const pathSegments = url.pathname.split('/');
+  const id = parseInt(pathSegments[pathSegments.length - 1], 10);
+
+  if (isNaN(id)) {
+    return NextResponse.json({ error: "Invalid contractor ID" }, { status: 400 });
+  }
+
+  try {
+    const deletedContractor = await prisma.contractor.delete({
+      where: { id },
+    });
+
+    return NextResponse.json({ message: "Contractor deleted successfully", deletedId: deletedContractor.id });
+  } catch (error) {
+    // Check if the error is because the record doesn't exist
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      if (error.code === 'P2025') {
+        return NextResponse.json({ error: "Contractor not found" }, { status: 404 });
+      }
+    }
+    // Handle other potential errors (e.g., foreign key constraint)
+    console.error("Delete error:", error);
+    return NextResponse.json({ error: "Failed to delete contractor" }, { status: 500 });
+  }
 }
