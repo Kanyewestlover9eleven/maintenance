@@ -1,39 +1,29 @@
-// src/features/contractors/types.ts
-
-export interface Director {
-  id: number;
-  name: string;
-}
-
-export interface License {
-  id: number;
-  type: string;
-  gradeOrClass?: string;
-  subHeads?: string;
-}
-
-export interface OtherReg {
-  id: number;
-  description: string;
-}
+export type MemberStatus = "ACTIVE" | "INACTIVE" | "DECEASED";
 
 export type Contractor = {
   id: number;
-
-  // never undefined
   name: string | null;
-  age: number | null;
   gender: string | null;
+  age: number | null;
   nationalId: string | null;
   membershipDate: string | null;
+
+  // ✅ New fields
+  companyRegNo: string | null;
+  businessAddress: string | null;
+  postalAddress: string | null;
+  email: string | null;
+  officePhone: string | null;
+  mobilePhone: string | null;
+  fax: string | null;
+  website: string | null;
+
   companyLicense: string | null;
   addressEmail: string | null;
   contactFax: string | null;
   region: string | null;
   coreBusiness: string | null;
   industryType: string | null;
-  status: "ACTIVE" | "INACTIVE" | "DECEASED" | null;
-
-  createdAt: string | null;
-  updatedAt: string | null;
+  status: MemberStatus | null;
+  createdAt: string;
 };

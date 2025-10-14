@@ -93,71 +93,95 @@ export default function ContractorsPage() {
 
   // ── Columns ──
   const columns: GridColDef<Contractor>[] = [
-    { field: "name", headerName: "Name", flex: 2, minWidth: 180 },
-    { field: "gender", headerName: "Gender", width: 100 },
-    {
-      field: "age",
-      headerName: "Age",
-      type: "number",
-      width: 90,
-      renderCell: (p) => p.row.age ?? "",
-    },
-    { field: "nationalId", headerName: "ID", width: 160 },
-    {
-      field: "membershipDate",
-      headerName: "Member Since",
-      width: 140,
-      renderCell: (p) =>
-        p.row.membershipDate
-          ? new Date(p.row.membershipDate).toLocaleDateString()
-          : "",
-    },
-    { field: "companyLicense", headerName: "Company License", flex: 2, minWidth: 200 },
-    { field: "addressEmail", headerName: "Address / Email", flex: 2, minWidth: 220 },
-    { field: "contactFax", headerName: "Contact / Fax", flex: 1, minWidth: 160 },
-    { field: "region", headerName: "Region", width: 120 },
-    { field: "coreBusiness", headerName: "Core Business", flex: 1, minWidth: 200 },
-    { field: "industryType", headerName: "Industry", flex: 1, minWidth: 160 },
-    { field: "status", headerName: "Status", width: 130, renderCell: (p) => p.row.status ?? "ACTIVE" },
-    {
-      field: "createdAt",
-      headerName: "Created",
-      width: 130,
-      renderCell: (p) =>
-        p.row.createdAt ? new Date(p.row.createdAt).toLocaleDateString() : "",
-    },
-    // UPDATE: Actions column to include delete button
-    {
-      field: "actions",
-      headerName: "Actions",
-      width: 200, // Increased width to accommodate two buttons
-      renderCell: (p: GridRenderCellParams<Contractor>) => (
-        <div className="flex gap-2">
-          <Button
-            color="inherit"
-            size="small"
-            onClick={() =>
-              setEditing({
-                ...p.row,
-                // normalize undefined → null for strict consumer types
-                name: p.row.name ?? null,
-                gender: p.row.gender ?? null,
-              } as Contractor)
-            }
-          >
-            Edit
-          </Button>
-          <Button
-            color="error"
-            size="small"
-            onClick={() => setDeleting(p.row)} // Set the contractor to delete
-          >
-            Delete
-          </Button>
-        </div>
-      ),
-    },
-  ];
+  { field: "id", headerName: "NO", width: 80, type: "number" },
+  { field: "name", headerName: "NAME", flex: 1.5, minWidth: 160 },
+  { field: "gender", headerName: "Gender", width: 100 },
+  { field: "nationalId", headerName: "ID NO", width: 140 },
+  { field: "age", headerName: "AGE", width: 90, type: "number", renderCell: (p) => p.row.age ?? "" },
+
+  {
+    field: "membershipDate",
+    headerName: "MEMBER NO / DATE OF MEMBERSHIP",
+    width: 180,
+    renderCell: (p) =>
+      p.row.membershipDate
+        ? new Date(p.row.membershipDate).toLocaleDateString()
+        : "",
+  },
+
+  { field: "companyLicense", headerName: "COMPANY LICENSE NO", flex: 1.5, minWidth: 180 },
+  
+  {
+  field: "addressEmail", // you can keep this field name for compatibility
+  headerName: "ADDRESS (BUSINESS/POSTAL)",
+  flex: 2,
+  minWidth: 250,
+  renderCell: (p) => {
+    const parts = [];
+    if (p.row.businessAddress) parts.push(`Business: ${p.row.businessAddress}`);
+    if (p.row.postalAddress) parts.push(`Postal: ${p.row.postalAddress}`);
+    // Only fall back to old `addressEmail` if new fields are empty
+    if (parts.length === 0 && p.row.addressEmail) {
+      parts.push(p.row.addressEmail);
+    }
+    return (
+      <div className="whitespace-pre-line text-sm">
+        {parts.join("\n")}
+      </div>
+    );
+  },
+},
+
+  { field: "officePhone", headerName: "CONTACT NO: HOME/OFFICE", width: 160 },
+  { field: "mobilePhone", headerName: "CONTACT NO: HP", width: 140 },
+  { field: "fax", headerName: "FAX NO", width: 130 },
+  { field: "email", headerName: "EMAIL", width: 180 },
+  { field: "website", headerName: "OFFICIAL WEBSITE", flex: 1.2, minWidth: 160 },
+
+  { field: "region", headerName: "REGION", width: 120 },
+  { field: "coreBusiness", headerName: "CORE BUSINESS (CATEGORY)", flex: 1.5, minWidth: 200 },
+  { field: "industryType", headerName: "TYPE OF INDUSTRY", flex: 1.5, minWidth: 180 },
+
+  {
+    field: "status",
+    headerName: "Status",
+    width: 120,
+    renderCell: (p) => p.row.status ?? "ACTIVE",
+  },
+
+  {
+    field: "createdAt",
+    headerName: "Created",
+    width: 130,
+    renderCell: (p) =>
+      p.row.createdAt ? new Date(p.row.createdAt).toLocaleDateString() : "",
+  },
+
+  // Actions column
+  {
+    field: "actions",
+    headerName: "Actions",
+    width: 200,
+    renderCell: (p: GridRenderCellParams<Contractor>) => (
+      <div className="flex gap-2">
+        <Button
+          color="inherit"
+          size="small"
+          onClick={() => setEditing(p.row as Contractor)}
+        >
+          Edit
+        </Button>
+        <Button
+          color="error"
+          size="small"
+          onClick={() => setDeleting(p.row)}
+        >
+          Delete
+        </Button>
+      </div>
+    ),
+  },
+];
 
   if (isLoading) return <Typography>Loading contractors…</Typography>;
   if (error) return <Typography color="error">Error loading contractors</Typography>;

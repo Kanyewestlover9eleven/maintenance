@@ -21,20 +21,31 @@ export async function PATCH(request: Request, { params }: { params: Params }) {
 
   const b = await request.json();
 
-  // whitelist allowed fields
-  const data: any = {};
-  if ("name" in b) data.name = b.name ?? null;
-  if ("gender" in b) data.gender = b.gender ?? null;
-  if ("age" in b) data.age = toInt(b.age) ?? null;
-  if ("nationalId" in b) data.nationalId = b.nationalId ?? null;
-  if ("membershipDate" in b) data.membershipDate = parseMaybeDate(b.membershipDate);
-  if ("companyLicense" in b) data.companyLicense = b.companyLicense ?? null;
-  if ("addressEmail" in b) data.addressEmail = b.addressEmail ?? null;
-  if ("contactFax" in b) data.contactFax = b.contactFax ?? null;
-  if ("region" in b) data.region = b.region ?? null;
-  if ("coreBusiness" in b) data.coreBusiness = b.coreBusiness ?? null;
-  if ("industryType" in b) data.industryType = b.industryType ?? null;
-  if ("status" in b) data.status = b.status as MemberStatus;
+// whitelist allowed fields
+const data: any = {};
+if ("name" in b) data.name = b.name ?? null;
+if ("gender" in b) data.gender = b.gender ?? null;
+if ("age" in b) data.age = toInt(b.age) ?? null;
+if ("nationalId" in b) data.nationalId = b.nationalId ?? null;
+if ("membershipDate" in b) data.membershipDate = parseMaybeDate(b.membershipDate);
+
+// ✅ New fields
+if ("companyRegNo" in b) data.companyRegNo = b.companyRegNo ?? null;
+if ("businessAddress" in b) data.businessAddress = b.businessAddress ?? null;
+if ("postalAddress" in b) data.postalAddress = b.postalAddress ?? null;
+if ("email" in b) data.email = b.email ?? null;
+if ("officePhone" in b) data.officePhone = b.officePhone ?? null;
+if ("mobilePhone" in b) data.mobilePhone = b.mobilePhone ?? null;
+if ("fax" in b) data.fax = b.fax ?? null;
+if ("website" in b) data.website = b.website ?? null;
+
+if ("companyLicense" in b) data.companyLicense = b.companyLicense ?? null;
+if ("addressEmail" in b) data.addressEmail = b.addressEmail ?? null;
+if ("contactFax" in b) data.contactFax = b.contactFax ?? null;
+if ("region" in b) data.region = b.region ?? null;
+if ("coreBusiness" in b) data.coreBusiness = b.coreBusiness ?? null;
+if ("industryType" in b) data.industryType = b.industryType ?? null;
+if ("status" in b) data.status = b.status as MemberStatus;
 
   try {
     const updated = await prisma.contractor.update({ where: { id: idNum }, data });

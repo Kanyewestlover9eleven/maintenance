@@ -40,7 +40,7 @@ export async function GET(req: Request) {
 
   const rows = await prisma.contractor.findMany({
     where,
-    orderBy: { name: "asc" },
+    orderBy: { createdAt: "desc" },
   });
   return NextResponse.json(rows);
 }
@@ -50,20 +50,61 @@ export async function POST(req: Request) {
 
   const created = await prisma.contractor.create({
     data: {
-      name:           b.name ?? null,
-      gender:         b.gender ?? null,
-      age:            toInt(b.age) ?? null,
-      nationalId:     b.nationalId ?? null,
-      membershipDate: parseMaybeDate(b.membershipDate),
-      companyLicense: b.companyLicense ?? null,
-      addressEmail:   b.addressEmail ?? null,
-      contactFax:     b.contactFax ?? null,
-      region:         b.region ?? null,
-      coreBusiness:   b.coreBusiness ?? null,
-      industryType:   b.industryType ?? null,
-      status:         (b.status as MemberStatus) ?? MemberStatus.ACTIVE,
+      name:            b.name ?? null,
+      gender:          b.gender ?? null,
+      age:             toInt(b.age) ?? null,
+      nationalId:      b.nationalId ?? null,
+      membershipDate:  parseMaybeDate(b.membershipDate),
+
+      // ✅ New fields
+      companyRegNo:    b.companyRegNo ?? null,
+      businessAddress: b.businessAddress ?? null,
+      postalAddress:   b.postalAddress ?? null,
+      email:           b.email ?? null,
+      officePhone:     b.officePhone ?? null,
+      mobilePhone:     b.mobilePhone ?? null,
+      fax:             b.fax ?? null,
+      website:         b.website ?? null,
+
+      companyLicense:  b.companyLicense ?? null,
+      addressEmail:    b.addressEmail ?? null,
+      contactFax:      b.contactFax ?? null,
+      region:          b.region ?? null,
+      coreBusiness:    b.coreBusiness ?? null,
+      industryType:    b.industryType ?? null,
+      status:          (b.status as MemberStatus) ?? MemberStatus.ACTIVE,
     },
   });
 
   return NextResponse.json(created, { status: 201 });
+}
+
+// NEW: DELETE method to handle deletion
+export async function DELETE(req: Request) {
+  // Extract the ID from the URL (assuming /api/contractors/:id)
+  const url = new URL(req.url);
+  const pathSegments = url.pathname.split('/');
+  const id = parseInt(pathSegments[pathSegments.length - 1], 10);
+
+  if (isNaN(id)) {
+    return NextResponse.json({ error: "Invalid contractor ID" }, { status: 400 });
+  }
+
+  try {
+    const deletedContractor = await prisma.contractor.delete({
+      where: { id },
+    });
+
+    return NextResponse.json({ message: "Contractor deleted successfully", deletedId: deletedContractor.id });
+  } catch (error) {
+    // Check if the error is because the record doesn't exist
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      if (error.code === 'P2025') {
+        return NextResponse.json({ error: "Contractor not found" }, { status: 404 });
+      }
+    }
+    // Handle other potential errors (e.g., foreign key constraint)
+    console.error("Delete error:", error);
+    return NextResponse.json({ error: "Failed to delete contractor" }, { status: 500 });
+  }
 }

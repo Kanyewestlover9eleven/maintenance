@@ -16,22 +16,34 @@ enum MemberStatus {
 }
 
 model Contractor {
-  id             Int      @id @default(autoincrement())
-  name           String?
-  gender         String?
-  age            Int?            // ← must be here
-  nationalId     String?
-  membershipDate DateTime?
-  companyLicense String?
-  addressEmail   String?
-  contactFax     String?
-  region         String?
-  coreBusiness   String?
-  industryType   String?
-  status         MemberStatus @default(ACTIVE)
-  registrations  Registration[]  // one contractor, many registrations
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  id                Int           @id @default(autoincrement())
+  name              String?
+  gender            String?
+  age               Int?
+  nationalId        String?
+  membershipDate    DateTime?
+
+  // ✅ NEW FIELDS FROM EXCEL
+  companyRegNo      String?       // Business Registration No.
+  businessAddress   String?       // Registered Address
+  postalAddress     String?       // Postal Address
+  email             String?       // Dedicated email
+  officePhone       String?       // CONTACT NO: HOME/OFFICE
+  mobilePhone       String?       // CONTACT NO: HP
+  fax               String?       // FAX NO
+  website           String?       // OFFICIAL WEBSITE
+
+  companyLicense    String?
+  addressEmail      String?       // Keep for backward compatibility
+  contactFax        String?       // Keep for backward compatibility
+  region            String?
+  coreBusiness      String?
+  industryType      String?
+  status            MemberStatus  @default(ACTIVE)
+
+  registrations     Registration[]
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
 }
 
 model Audience {

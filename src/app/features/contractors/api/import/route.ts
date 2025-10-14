@@ -56,11 +56,12 @@ const norm = (s: any) =>
 
 // Map header labels -> fields in your Prisma model
 const targets: Record<string, string[]> = {
-  name: ["name", "companyname", "membername"],
-  gender: ["gender", "sex"],
-  age: ["age"], // <-- added
+  name: ["name", "companyname", "membername", "applicantname"],
 
-  // ID column shows as "ID NO"
+  gender: ["gender", "sex"],
+
+  age: ["age"],
+
   nationalId: [
     "id",
     "idno",
@@ -71,9 +72,9 @@ const targets: Record<string, string[]> = {
     "identitycard",
     "identificationno",
     "nationalid",
+    "icnumber",
   ],
 
-  // "MEMBER NO/DATE OF MEMBERSHIP"
   membershipDate: [
     "dateofmembership",
     "membershipdate",
@@ -83,46 +84,82 @@ const targets: Record<string, string[]> = {
     "membernodateofmembership",
   ],
 
-  // "COMPANY LICENSE NO"
-  companyLicense: ["companylicense", "companylicence", "companylicenseno", "licence", "license"],
+  companyRegNo: [
+    "businessregistrationno",
+    "companyregno",
+    "businessregno",
+    "registrationno",
+  ],
 
-  // "ADDRESS (BUSINESS/POSTAL) E-MAIL ADDRESS"
+  businessAddress: [
+    "businessaddress",
+    "registeredaddress",
+    "addressbusiness",
+  ],
+
+  postalAddress: [
+    "postaladdress",
+    "correspondenceaddress",
+  ],
+
+  email: ["email", "emailaddress", "contactemail"],
+
+  officePhone: [
+    "contactnohomeoffice",
+    "homeoffice",
+    "officephone",
+    "contactoffice",
+    "telephone",
+    "phone",
+  ],
+
+  mobilePhone: [
+    "contactnohp",
+    "hp",
+    "mobile",
+    "mobilephone",
+    "contacthp",
+  ],
+
+  fax: ["faxno", "fax", "contactfax"],
+
+  website: ["officialwebsite", "website", "companywebsite"],
+
+  companyLicense: [
+    "companylicense",
+    "companylicence",
+    "companylicenseno",
+    "licence",
+    "license",
+  ],
+
   addressEmail: [
     "addressemailaddress",
     "addressbusinesspostalemailaddress",
-    "addressbusinesspostalemail",
     "addressandemail",
-    "emailaddress",
-    "address",
-    "email",
   ],
 
-  // "CONTACT NO/ FAX NO"
-  contactFax: [
-    "contactnofaxno",
-    "contactfax",
-    "contact",
-    "phonefax",
-    "telephonefax",
-    "phone",
-    "telephone",
-    "fax",
-    "contactno",
-  ],
+  contactFax: ["contactfax", "phonefax", "telephonefax"],
 
-  region: ["region", "area", "state", "division"],
+  region: ["region", "area", "state", "division", "hometown", "district"],
 
-  // "CORE BUSINESS (CATEGORY)"
   coreBusiness: [
     "corebusiness",
     "corebusinesscategory",
     "natureofbusiness",
     "businessnature",
     "business",
+    "mainindustry",
+    "subindustry",
   ],
 
-  // "TYPE OF INDUSTRY"
-  industryType: ["typeofindustry", "industrytype", "industry"],
+  industryType: [
+    "typeofindustry",
+    "industrytype",
+    "industry",
+    "mainindustry",
+    "subindustry",
+  ],
 
   status: ["status", "memberstatus", "remarks", "note"],
 };
