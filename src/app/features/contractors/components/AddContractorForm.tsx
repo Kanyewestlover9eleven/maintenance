@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { MenuItem, Select, InputLabel, FormControl } from "@mui/material";
+import { MenuItem, Select, InputLabel, FormControl, TextField, Button, Box, Typography } from "@mui/material";
 
 type MemberStatus = "ACTIVE" | "INACTIVE" | "DECEASED";
 
@@ -59,42 +59,284 @@ export default function AddContractorForm({ onSuccess }: { onSuccess?: () => voi
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 bg-[#003554] p-6 rounded-xl shadow">
-      <h2 className="text-xl font-semibold">Add Member</h2>
+    <Box
+      component="form"
+      onSubmit={handleSubmit}
+      sx={{
+        backgroundColor: "#003554",
+        p: 4,
+        borderRadius: 3,
+        boxShadow: "0 4px 20px rgba(0,0,0,0.3)",
+        maxWidth: 500,
+        mx: "auto",
+      }}
+    >
+      <Typography variant="h5" sx={{ color: "white", mb: 3, fontWeight: 600 }}>
+        Add Member
+      </Typography>
 
-      {["name", "gender", "age", "nationalId", "membershipDate", "companyLicense", "addressEmail", "contactFax", "region", "coreBusiness", "industryType"].map((field) => (
-        <div key={field}>
-          <label className="block text-sm font-medium">
-            {field === "membershipDate" ? "Date of Membership" : field.charAt(0).toUpperCase() + field.slice(1)}
-          </label>
-          <input
-            name={field}
-            type={field === "age" ? "number" : field === "membershipDate" ? "date" : "text"}
-            value={(form as any)[field]}
-            onChange={handleChange}
-            required={field === "name"}
-            className="w-full border rounded px-3 py-2"
-          />
-        </div>
-      ))}
+      <Box sx={{ display: "grid", gap: 2.5 }}>
+        {/* Name */}
+        <TextField
+          label="Name"
+          name="name"
+          value={form.name}
+          onChange={handleChange}
+          required
+          fullWidth
+          variant="outlined"
+          sx={{
+            "& .MuiOutlinedInput-root": {
+              backgroundColor: "rgba(255,255,255,0.04)",
+              "&:hover fieldset": { borderColor: "rgba(255,255,255,0.24)" },
+              "&.Mui-focused fieldset": { borderColor: "primary.main" },
+            },
+            "& .MuiInputLabel-root": { color: "rgba(255,255,255,0.7)" },
+            "& .MuiOutlinedInput-input": { color: "white" },
+          }}
+        />
 
-      <FormControl fullWidth>
-        <InputLabel id="status-label">Status</InputLabel>
-        <Select
-          labelId="status-label"
-          label="Status"
-          value={form.status}
-          onChange={(e) => setForm((f) => ({ ...f, status: e.target.value as MemberStatus }))}
-        >
-          {(["ACTIVE", "INACTIVE", "DECEASED"] as MemberStatus[]).map((s) => (
-            <MenuItem key={s} value={s}>
-              {s}
-            </MenuItem>
-          ))}
-        </Select>
-      </FormControl>
+        {/* Gender */}
+        <TextField
+          label="Gender"
+          name="gender"
+          value={form.gender}
+          onChange={handleChange}
+          fullWidth
+          variant="outlined"
+          sx={{
+            "& .MuiOutlinedInput-root": {
+              backgroundColor: "rgba(255,255,255,0.04)",
+              "&:hover fieldset": { borderColor: "rgba(255,255,255,0.24)" },
+              "&.Mui-focused fieldset": { borderColor: "primary.main" },
+            },
+            "& .MuiInputLabel-root": { color: "rgba(255,255,255,0.7)" },
+            "& .MuiOutlinedInput-input": { color: "white" },
+          }}
+        />
 
-      <button type="submit" className="bg-blue-600 text-white px-4 py-2 rounded">Add</button>
-    </form>
+        {/* Age */}
+        <TextField
+          label="Age"
+          name="age"
+          type="number"
+          value={form.age}
+          onChange={handleChange}
+          fullWidth
+          variant="outlined"
+          sx={{
+            "& .MuiOutlinedInput-root": {
+              backgroundColor: "rgba(255,255,255,0.04)",
+              "&:hover fieldset": { borderColor: "rgba(255,255,255,0.24)" },
+              "&.Mui-focused fieldset": { borderColor: "primary.main" },
+            },
+            "& .MuiInputLabel-root": { color: "rgba(255,255,255,0.7)" },
+            "& .MuiOutlinedInput-input": { color: "white" },
+          }}
+        />
+
+        {/* National ID */}
+        <TextField
+          label="National ID"
+          name="nationalId"
+          value={form.nationalId}
+          onChange={handleChange}
+          fullWidth
+          variant="outlined"
+          sx={{
+            "& .MuiOutlinedInput-root": {
+              backgroundColor: "rgba(255,255,255,0.04)",
+              "&:hover fieldset": { borderColor: "rgba(255,255,255,0.24)" },
+              "&.Mui-focused fieldset": { borderColor: "primary.main" },
+            },
+            "& .MuiInputLabel-root": { color: "rgba(255,255,255,0.7)" },
+            "& .MuiOutlinedInput-input": { color: "white" },
+          }}
+        />
+
+        {/* Date of Membership */}
+        <TextField
+          label="Date of Membership"
+          name="membershipDate"
+          type="date"
+          value={form.membershipDate}
+          onChange={handleChange}
+          fullWidth
+          variant="outlined"
+          InputLabelProps={{ shrink: true }}
+          sx={{
+            "& .MuiOutlinedInput-root": {
+              backgroundColor: "rgba(255,255,255,0.04)",
+              "&:hover fieldset": { borderColor: "rgba(255,255,255,0.24)" },
+              "&.Mui-focused fieldset": { borderColor: "primary.main" },
+            },
+            "& .MuiInputLabel-root": { color: "rgba(255,255,255,0.7)" },
+            "& .MuiOutlinedInput-input": { color: "white" },
+          }}
+        />
+
+        {/* Company License */}
+        <TextField
+          label="Company License"
+          name="companyLicense"
+          value={form.companyLicense}
+          onChange={handleChange}
+          fullWidth
+          variant="outlined"
+          sx={{
+            "& .MuiOutlinedInput-root": {
+              backgroundColor: "rgba(255,255,255,0.04)",
+              "&:hover fieldset": { borderColor: "rgba(255,255,255,0.24)" },
+              "&.Mui-focused fieldset": { borderColor: "primary.main" },
+            },
+            "& .MuiInputLabel-root": { color: "rgba(255,255,255,0.7)" },
+            "& .MuiOutlinedInput-input": { color: "white" },
+          }}
+        />
+
+        {/* Address / Email */}
+        <TextField
+          label="Address / Email"
+          name="addressEmail"
+          value={form.addressEmail}
+          onChange={handleChange}
+          fullWidth
+          multiline
+          rows={2}
+          variant="outlined"
+          sx={{
+            "& .MuiOutlinedInput-root": {
+              backgroundColor: "rgba(255,255,255,0.04)",
+              "&:hover fieldset": { borderColor: "rgba(255,255,255,0.24)" },
+              "&.Mui-focused fieldset": { borderColor: "primary.main" },
+            },
+            "& .MuiInputLabel-root": { color: "rgba(255,255,255,0.7)" },
+            "& .MuiOutlinedInput-input": { color: "white" },
+          }}
+        />
+
+        {/* Contact / Fax */}
+        <TextField
+          label="Contact / Fax"
+          name="contactFax"
+          value={form.contactFax}
+          onChange={handleChange}
+          fullWidth
+          multiline
+          rows={2}
+          variant="outlined"
+          sx={{
+            "& .MuiOutlinedInput-root": {
+              backgroundColor: "rgba(255,255,255,0.04)",
+              "&:hover fieldset": { borderColor: "rgba(255,255,255,0.24)" },
+              "&.Mui-focused fieldset": { borderColor: "primary.main" },
+            },
+            "& .MuiInputLabel-root": { color: "rgba(255,255,255,0.7)" },
+            "& .MuiOutlinedInput-input": { color: "white" },
+          }}
+        />
+
+        {/* Region */}
+        <TextField
+          label="Region"
+          name="region"
+          value={form.region}
+          onChange={handleChange}
+          fullWidth
+          variant="outlined"
+          sx={{
+            "& .MuiOutlinedInput-root": {
+              backgroundColor: "rgba(255,255,255,0.04)",
+              "&:hover fieldset": { borderColor: "rgba(255,255,255,0.24)" },
+              "&.Mui-focused fieldset": { borderColor: "primary.main" },
+            },
+            "& .MuiInputLabel-root": { color: "rgba(255,255,255,0.7)" },
+            "& .MuiOutlinedInput-input": { color: "white" },
+          }}
+        />
+
+        {/* Core Business */}
+        <TextField
+          label="Core Business"
+          name="coreBusiness"
+          value={form.coreBusiness}
+          onChange={handleChange}
+          fullWidth
+          variant="outlined"
+          sx={{
+            "& .MuiOutlinedInput-root": {
+              backgroundColor: "rgba(255,255,255,0.04)",
+              "&:hover fieldset": { borderColor: "rgba(255,255,255,0.24)" },
+              "&.Mui-focused fieldset": { borderColor: "primary.main" },
+            },
+            "& .MuiInputLabel-root": { color: "rgba(255,255,255,0.7)" },
+            "& .MuiOutlinedInput-input": { color: "white" },
+          }}
+        />
+
+        {/* Industry Type */}
+        <TextField
+          label="Industry Type"
+          name="industryType"
+          value={form.industryType}
+          onChange={handleChange}
+          fullWidth
+          variant="outlined"
+          sx={{
+            "& .MuiOutlinedInput-root": {
+              backgroundColor: "rgba(255,255,255,0.04)",
+              "&:hover fieldset": { borderColor: "rgba(255,255,255,0.24)" },
+              "&.Mui-focused fieldset": { borderColor: "primary.main" },
+            },
+            "& .MuiInputLabel-root": { color: "rgba(255,255,255,0.7)" },
+            "& .MuiOutlinedInput-input": { color: "white" },
+          }}
+        />
+
+        {/* Status */}
+        <FormControl fullWidth>
+          <InputLabel id="status-label" sx={{ color: "rgba(255,255,255,0.7)" }}>
+            Status
+          </InputLabel>
+          <Select
+            labelId="status-label"
+            label="Status"
+            value={form.status}
+            onChange={(e) => setForm((f) => ({ ...f, status: e.target.value as MemberStatus }))}
+            sx={{
+              "& .MuiOutlinedInput-root": {
+                backgroundColor: "rgba(255,255,255,0.04)",
+                "&:hover fieldset": { borderColor: "rgba(255,255,255,0.24)" },
+                "&.Mui-focused fieldset": { borderColor: "primary.main" },
+              },
+              "& .MuiSelect-select": { color: "white" },
+              "& .MuiSvgIcon-root": { color: "white" },
+            }}
+          >
+            {(["ACTIVE", "INACTIVE", "DECEASED"] as MemberStatus[]).map((s) => (
+              <MenuItem key={s} value={s}>
+                {s}
+              </MenuItem>
+            ))}
+          </Select>
+        </FormControl>
+      </Box>
+
+      <Button
+        type="submit"
+        variant="contained"
+        color="primary"
+        fullWidth
+        sx={{
+          mt: 3,
+          py: 1.5,
+          fontSize: "1rem",
+          textTransform: "none",
+          borderRadius: 2,
+        }}
+      >
+        Add Member
+      </Button>
+    </Box>
   );
 }
