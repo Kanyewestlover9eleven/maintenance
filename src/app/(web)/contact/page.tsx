@@ -1,6 +1,4 @@
-// src/app/(web)/contact/page.tsx
 "use client";
-
 import React, { useState } from "react";
 import Image from "next/image";
 
@@ -19,7 +17,6 @@ type SectionA = {
   district: string;
   division: string;
 };
-
 type SectionB = {
   businessSetup: "GROUP" | "SDN BHD" | "PLT" | "SOLE PROPRIETOR" | "OTHERS";
   businessSetupOther: string;
@@ -41,7 +38,6 @@ type SectionB = {
     other?: string;
   };
 };
-
 type SectionC = {
   sector: "PUBLIC SECTOR" | "PRIVATE SECTOR";
   serviceTypes: string;
@@ -52,7 +48,6 @@ type SectionC = {
   skillsCert: string;
   otherQualification: string;
 };
-
 type ContactEntry = {
   fullName: string;
   icNumber: string;
@@ -66,11 +61,9 @@ type ContactEntry = {
   district: string;
   division: string;
 };
-
 type SectionD = {
   contacts: [ContactEntry, ContactEntry];
 };
-
 type SectionE = {
   proposerName: string;
   proposerSignature: string;
@@ -79,7 +72,6 @@ type SectionE = {
   seconderSignature: string;
   seconderDate: string;
 };
-
 type RegistrationData = {
   isBusinessOwner: boolean;
   sectionA: SectionA;
@@ -89,7 +81,6 @@ type RegistrationData = {
   sectionE: SectionE;
   declarationAgreed: boolean;
 };
-
 type InquiryData = { name: string; email: string; message: string };
 
 const initialReg: RegistrationData = {
@@ -153,6 +144,7 @@ export default function ContactPage() {
   const [reg, setReg] = useState<RegistrationData>(initialReg);
   const [inquiry, setInquiry] = useState<InquiryData>({ name: "", email: "", message: "" });
   const [isRegOpen, setRegOpen] = useState(false);
+  const [showDisclaimer, setShowDisclaimer] = useState(false); // ✅ New state
 
   // receipt upload (PDF)
   const [receiptUrl, setReceiptUrl] = useState<string>("");
@@ -173,7 +165,6 @@ export default function ContactPage() {
       return { ...r, sectionD: { contacts: next } };
     });
   const setE = <K extends keyof SectionE>(k: K, v: SectionE[K]) => setReg((r) => ({ ...r, sectionE: { ...r.sectionE, [k]: v } }));
-
   const handleInquiryChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setInquiry((i) => ({ ...i, [e.target.name]: e.target.value }));
 
@@ -212,7 +203,6 @@ export default function ContactPage() {
       alert("Agree to the declaration.");
       return;
     }
-
     const isOwner = reg.isBusinessOwner;
     const companyName =
       (isOwner ? reg.sectionB.orgName : reg.sectionC.orgName) || reg.sectionA.applicantName || "Applicant";
@@ -221,7 +211,6 @@ export default function ContactPage() {
     const correspondenceAddress = reg.sectionA.postalAddress || undefined;
     const email = reg.sectionA.contactEmail || undefined;
     const phone = reg.sectionA.contactHP || reg.sectionA.contactOffice || undefined;
-
     const licenses = {
       cidb: !!reg.sectionB.licenses.cidb,
       cidbGrade: reg.sectionB.licenses.cidbGrade || undefined,
@@ -231,10 +220,8 @@ export default function ContactPage() {
       other: reg.sectionB.licenses.other || undefined,
       __fullForm: reg,
     };
-
     const otherRegistrations: string[] = [];
     if (receiptUrl) otherRegistrations.push(`RECEIPT:${receiptUrl}`);
-
     const payload = {
       companyName,
       companyNumber,
@@ -255,7 +242,6 @@ export default function ContactPage() {
       licenses,
       otherRegistrations,
     };
-
     try {
       const res = await fetch("/api/registrations", {
         method: "POST",
@@ -276,35 +262,30 @@ export default function ContactPage() {
     }
   };
 
-
-// In your contact page, replace the submitInquiry function:
-const submitInquiry = async (e: React.FormEvent) => {
-  e.preventDefault();
-  
-  try {
-    const response = await fetch("/api/inquiries", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(inquiry),
-    });
-
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.error || "Failed to submit inquiry");
+  // In your contact page, replace the submitInquiry function:
+  const submitInquiry = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const response = await fetch("/api/inquiries", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(inquiry),
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || "Failed to submit inquiry");
+      }
+      alert(`Thanks, ${inquiry.name}. We’ll be in touch.`);
+      setInquiry({ name: "", email: "", message: "" });
+    } catch (error: any) {
+      alert(error.message || "Failed to submit inquiry. Please try again.");
     }
-
-    alert(`Thanks, ${inquiry.name}. We’ll be in touch.`);
-    setInquiry({ name: "", email: "", message: "" });
-  } catch (error: any) {
-    alert(error.message || "Failed to submit inquiry. Please try again.");
-  }
-};
+  };
 
   return (
     <section className="py-16 bg-gradient-to-b from-gray-50 to-white">
       <div className="max-w-6xl mx-auto px-4">
         <h1 className="text-3xl font-bold text-center mb-12 text-gray-900">Get in Touch</h1>
-
         <div className="space-y-16">
           {/* CTA */}
           <section className="bg-white p-8 rounded-2xl shadow-lg flex flex-col md:flex-row items-center text-center md:text-left gap-8 transition-all duration-300 hover:shadow-xl">
@@ -322,7 +303,6 @@ const submitInquiry = async (e: React.FormEvent) => {
               </button>
             </div>
           </section>
-
           {/* Inquiry + Contact */}
           <section className="grid gap-8 lg:grid-cols-2">
             <div className="bg-white p-8 rounded-2xl shadow-lg transition-all duration-300 hover:shadow-xl">
@@ -375,7 +355,6 @@ const submitInquiry = async (e: React.FormEvent) => {
                 </button>
               </form>
             </div>
-
             <div className="space-y-8">
               <div className="bg-white p-8 rounded-2xl shadow-lg transition-all duration-300 hover:shadow-xl">
                 <h2 className="text-2xl font-bold mb-6 text-gray-900">Contact Information</h2>
@@ -432,7 +411,6 @@ const submitInquiry = async (e: React.FormEvent) => {
           </section>
         </div>
       </div>
-
       {/* Modal */}
       {isRegOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
@@ -445,9 +423,7 @@ const submitInquiry = async (e: React.FormEvent) => {
                 <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
               </svg>
             </button>
-
             <h3 className="text-2xl font-bold mb-6 text-gray-900">Membership Application Form</h3>
-
             {/* Owner toggle */}
             <div className="mb-8 p-4 bg-gray-50 rounded-xl">
               <p className="font-medium text-gray-900 mb-3">Applicant Type</p>
@@ -472,7 +448,6 @@ const submitInquiry = async (e: React.FormEvent) => {
                 </label>
               </div>
             </div>
-
             <form onSubmit={submitRegistration} className="space-y-8">
               {/* SECTION A */}
               <fieldset className="border border-gray-200 p-5 rounded-xl">
@@ -582,7 +557,6 @@ const submitInquiry = async (e: React.FormEvent) => {
                   </div>
                 </div>
               </fieldset>
-
               {/* SECTION B */}
               {reg.isBusinessOwner && (
                 <fieldset className="border border-gray-200 p-5 rounded-xl">
@@ -612,7 +586,6 @@ const submitInquiry = async (e: React.FormEvent) => {
                         />
                       )}
                     </div>
-
                     <div>
                       <p className="font-medium text-gray-700 mb-2">Company Size</p>
                       <div className="space-y-2">
@@ -629,7 +602,6 @@ const submitInquiry = async (e: React.FormEvent) => {
                         ))}
                       </div>
                     </div>
-
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1">Main Industry</label>
                       <input 
@@ -696,7 +668,6 @@ const submitInquiry = async (e: React.FormEvent) => {
                       />
                     </div>
                   </div>
-
                   <div className="mt-6 space-y-4">
                     <p className="font-medium text-gray-700">License Category</p>
                     <div className="space-y-3">
@@ -755,7 +726,6 @@ const submitInquiry = async (e: React.FormEvent) => {
                   </div>
                 </fieldset>
               )}
-
               {/* SECTION C */}
               {!reg.isBusinessOwner && (
                 <fieldset className="border border-gray-200 p-5 rounded-xl">
@@ -836,7 +806,6 @@ const submitInquiry = async (e: React.FormEvent) => {
                   </div>
                 </fieldset>
               )}
-
               {/* SECTION D: two contacts */}
               <fieldset className="border border-gray-200 p-5 rounded-xl">
                 <legend className="px-2 py-1 text-lg font-semibold text-gray-900">SECTION D: PERSON TO CONTACT</legend>
@@ -941,7 +910,6 @@ const submitInquiry = async (e: React.FormEvent) => {
                   );
                 })}
               </fieldset>
-
               {/* Declaration */}
               <div className="border border-gray-200 p-5 rounded-xl">
                 <label className="flex items-start gap-3 cursor-pointer">
@@ -956,6 +924,55 @@ const submitInquiry = async (e: React.FormEvent) => {
                   </span>
                 </label>
               </div>
+
+              {/* ✅ NEW: Disclaimer Section */}
+              <fieldset className="border border-gray-200 p-5 rounded-xl">
+                <legend className="px-2 py-1 text-lg font-semibold text-gray-900">
+                  Important Submission Guidelines
+                </legend>
+                <div className="mt-4">
+                  <button
+                    type="button"
+                    onClick={() => setShowDisclaimer(!showDisclaimer)}
+                    className="text-blue-600 hover:text-blue-800 font-medium flex items-center gap-1"
+                  >
+                    {showDisclaimer ? '▲ Hide Guidelines' : '▼ View Full Guidelines'}
+                  </button>
+                  
+                  {showDisclaimer && (
+                    <div className="mt-4 p-4 bg-gray-50 rounded-lg text-sm text-gray-700 max-h-96 overflow-y-auto">
+                      <ol className="list-decimal pl-5 space-y-2">
+                        <li>
+                          Please submit the completed Membership Application Form to the DCCI Executive Secretary or send it to DCCI’s office via post, email, or in person VIA:-<br />
+                          Executive Secretary: <strong>dcci.secretariat@gmail.com</strong><br />
+                          Assistant Executive (Membership and Database Management): <strong>cecelia.dcci@gmail.com</strong><br />
+                          Secretariat (HP): <strong>+60 14 - 8088097</strong>
+                        </li>
+                        <li>Please remit RM 100.00 (one-off payment) for the entrance fee. Receipts will be issued upon payment.</li>
+                        <li>Kindly provide the latest passport-sized photo, your business card, and the company profile for our reference.</li>
+                        <li>Please inform DCCI immediately of any changes to your business or personal profile. This ensures that our Membership Database System remains up to date.</li>
+                        <li>Please use separate attachment if space is insufficient.</li>
+                        <li>Please ensure that Section E: Proposer is completed before submitting.</li>
+                        <li>
+                          <strong>Keep a copy</strong><br />
+                          It is recommended to keep a copy of the completed form for your own records.
+                        </li>
+                        <li>The Membership Certificate will only be issued after the Supreme Council approves the Membership Application Form.</li>
+                        <li>
+                          <strong>Membership Cancellation Due to Member's Passing</strong><br />
+                          In the unfortunate event of a DCCI member’s passing, it is the responsibility of the family or representative to notify DCCI to initiate the cancellation of the membership. We appreciate your understanding and cooperation in this matter.
+                        </li>
+                        <li>
+                          A member who intends to resign from an organization should write a formal letter addressed to the appropriate authority, such as the Secretary, Chairperson, or Membership Committee. The letter should clearly state the intention to resign, indicate the effective date of resignation, and may optionally include a brief explanation for the decision.
+                        </li>
+                        <li>
+                          <strong>Please note:</strong> Any incomplete Membership Application Form will not be processed or approved by DCCI. It is essential to ensure that all required information is provided to facilitate a smooth application process. Thank you for your understanding.
+                        </li>
+                      </ol>
+                    </div>
+                  )}
+                </div>
+              </fieldset>
 
               {/* SECTION E */}
               <fieldset className="border border-gray-200 p-5 rounded-xl">
@@ -1016,23 +1033,42 @@ const submitInquiry = async (e: React.FormEvent) => {
 
               {/* Payment receipt upload */}
               <fieldset className="border border-gray-200 p-5 rounded-xl">
-                <legend className="px-2 py-1 text-lg font-semibold text-gray-900">Payment Receipt (PDF)</legend>
-                <div className="space-y-3 mt-4">
-                  <div>
-                    <input
-                      type="file"
-                      accept="application/pdf"
-                      onChange={handleReceiptPdf}
-                      className="block w-full text-sm text-gray-500
-                        file:mr-4 file:py-2 file:px-4
-                        file:rounded-lg file:border-0
-                        file:text-sm file:font-semibold
-                        file:bg-blue-50 file:text-blue-700
-                        hover:file:bg-blue-100
-                        border border-gray-300 rounded-lg px-3 py-2
-                        focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
-                    />
-                  </div>
+                <legend className="px-2 py-1 text-lg font-semibold text-gray-900">Payment Instructions & Receipt Upload</legend>
+                
+                {/* Bank Details */}
+                <div className="mt-4 p-4 bg-blue-50 rounded-lg border border-blue-200">
+                  <h4 className="font-semibold text-blue-800 mb-2">Bank Transfer Details</h4>
+                  <p className="text-sm text-gray-700">
+                    <span className="font-medium">Account Number:</span> 8005116451<br />
+                    <span className="font-medium">Account Holder:</span> DAYAK CHAMBER OF COMMERCE AND INDUSTRY (DCCI)
+                  </p>
+                  <p className="mt-3 text-sm text-gray-700">
+                    <span className="font-medium">Remarks:</span> Cheque to be made payable to<br />
+                    <strong>DAYAK CHAMBER OF COMMERCE AND INDUSTRY (DCCI)</strong>
+                  </p>
+                  <p className="mt-3 text-sm text-gray-700">
+                    <span className="font-medium">Fax the pay-in slip to:</span> <strong>082-422806</strong>
+                  </p>
+                </div>
+
+                {/* Upload */}
+                <div className="mt-6 space-y-3">
+                  <label className="block text-sm font-medium text-gray-700">
+                    Upload Payment Receipt (PDF)
+                  </label>
+                  <input
+                    type="file"
+                    accept="application/pdf"
+                    onChange={handleReceiptPdf}
+                    className="block w-full text-sm text-gray-500
+                      file:mr-4 file:py-2 file:px-4
+                      file:rounded-lg file:border-0
+                      file:text-sm file:font-semibold
+                      file:bg-blue-50 file:text-blue-700
+                      hover:file:bg-blue-100
+                      border border-gray-300 rounded-lg px-3 py-2
+                      focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+                  />
                   {uploadingReceipt && <p className="text-sm text-gray-600">Uploading…</p>}
                   {receiptUrl && (
                     <p className="text-sm text-green-700 break-all">
@@ -1042,7 +1078,6 @@ const submitInquiry = async (e: React.FormEvent) => {
                   {receiptErr && <p className="text-sm text-red-600">{receiptErr}</p>}
                 </div>
               </fieldset>
-
               <button 
                 type="submit" 
                 className="w-full bg-gradient-to-r from-blue-600 to-indigo-700 text-white py-3 rounded-lg hover:from-blue-700 hover:to-indigo-800 transition-all duration-300 shadow-md hover:shadow-lg"

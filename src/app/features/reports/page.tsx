@@ -109,13 +109,14 @@ export default function ReportsFeaturePage() {
   };
 
   return (
-    <Box className="space-y-6">
+    <Box className="space-y-6" sx={{ p: 3 }}>
       {/* Page header */}
       <Box className="flex items-center justify-between py-2">
-        <Typography variant="h4" fontWeight="bold">Reports</Typography>
+        <Typography variant="h4" fontWeight="bold">Membership Reports</Typography>
         <div className="flex gap-2">
           <Button
             variant="outlined"
+            size="small"
             onClick={() => {
               setFrom(ytdStr);
               setTo(todayStr);
@@ -130,10 +131,20 @@ export default function ReportsFeaturePage() {
               setAgeMax("");
               refresh();
             }}
+            sx={{ textTransform: "none" }}
           >
-            Reset All
+            Reset Filters
           </Button>
-          <Button variant="contained" onClick={() => window.open(`/api/reports/export?${qs}`, "_blank")}>
+          <Button 
+            variant="contained" 
+            size="small"
+            onClick={() => window.open(`/api/reports/export?${qs}`, "_blank")}
+            sx={{ 
+              textTransform: "none",
+              bgcolor: "success.main",
+              "&:hover": { bgcolor: "success.dark" }
+            }}
+          >
             Export CSV
           </Button>
         </div>
@@ -142,9 +153,9 @@ export default function ReportsFeaturePage() {
       {/* KPI Summary Cards */}
       <Grid container spacing={3}>
         <Grid size={{ xs: 12, md: 4 }}>
-          <Paper variant="outlined" sx={{ p: 3, borderRadius: 2, textAlign: 'center', boxShadow: 1 }}>
+          <Paper variant="outlined" sx={{ p: 3, borderRadius: 2, textAlign: 'center', boxShadow: 1, bgcolor: 'background.paper' }}>
             <Typography variant="subtitle2" color="text.secondary" gutterBottom>
-              Total Records
+              Total Members
             </Typography>
             <Typography variant="h3" fontWeight="bold" color="primary.main">
               {fmt(total)}
@@ -155,7 +166,20 @@ export default function ReportsFeaturePage() {
           </Paper>
         </Grid>
         <Grid size={{ xs: 12, md: 4 }}>
-          <Paper variant="outlined" sx={{ p: 3, borderRadius: 2, textAlign: 'center', boxShadow: 1 }}>
+          <Paper variant="outlined" sx={{ p: 3, borderRadius: 2, textAlign: 'center', boxShadow: 1, bgcolor: 'background.paper' }}>
+            <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+              Top Category
+            </Typography>
+            <Typography variant="h5" fontWeight="medium">
+              {top ? `${top.label}` : "—"}
+            </Typography>
+            <Typography variant="caption" color="text.secondary">
+              {top ? fmt(top.count) : "No data"}
+            </Typography>
+          </Paper>
+        </Grid>
+        <Grid size={{ xs: 12, md: 4 }}>
+          <Paper variant="outlined" sx={{ p: 3, borderRadius: 2, textAlign: 'center', boxShadow: 1, bgcolor: 'background.paper' }}>
             <Typography variant="subtitle2" color="text.secondary" gutterBottom>
               Grouped By
             </Typography>
@@ -167,23 +191,10 @@ export default function ReportsFeaturePage() {
             </Typography>
           </Paper>
         </Grid>
-        <Grid size={{ xs: 12, md: 4 }}>
-          <Paper variant="outlined" sx={{ p: 3, borderRadius: 2, textAlign: 'center', boxShadow: 1 }}>
-            <Typography variant="subtitle2" color="text.secondary" gutterBottom>
-              Leading Category
-            </Typography>
-            <Typography variant="h5" fontWeight="medium">
-              {top ? `${top.label}` : "—"}
-            </Typography>
-            <Typography variant="caption" color="text.secondary">
-              {top ? fmt(top.count) : "No data"}
-            </Typography>
-          </Paper>
-        </Grid>
       </Grid>
 
       {/* Filter Panel */}
-      <Paper variant="outlined" sx={{ p: 3, borderRadius: 2, boxShadow: 1 }}>
+      <Paper variant="outlined" sx={{ p: 3, borderRadius: 2, boxShadow: 1, bgcolor: 'background.paper' }}>
         <Typography variant="h6" fontWeight="bold" gutterBottom>
           Filter Options
         </Typography>
@@ -198,6 +209,7 @@ export default function ReportsFeaturePage() {
               onChange={(e) => setFrom(e.target.value)}
               InputLabelProps={{ shrink: true }}
               fullWidth
+              size="small"
             />
           </Grid>
           <Grid size={{ xs: 12, sm: 6, md: 3 }}>
@@ -208,12 +220,13 @@ export default function ReportsFeaturePage() {
               onChange={(e) => setTo(e.target.value)}
               InputLabelProps={{ shrink: true }}
               fullWidth
+              size="small"
             />
           </Grid>
 
           {/* Group By */}
           <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-            <FormControl fullWidth>
+            <FormControl fullWidth size="small">
               <InputLabel>Group Data By</InputLabel>
               <Select
                 value={groupBy}
@@ -231,7 +244,7 @@ export default function ReportsFeaturePage() {
 
           {/* Chart Type */}
           <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-            <FormControl fullWidth>
+            <FormControl fullWidth size="small">
               <InputLabel>Display As</InputLabel>
               <Select
                 value={chart}
@@ -246,7 +259,7 @@ export default function ReportsFeaturePage() {
 
           {/* Time Granularity */}
           <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-            <FormControl fullWidth>
+            <FormControl fullWidth size="small">
               <InputLabel>Time Interval</InputLabel>
               <Select
                 value={granularity}
@@ -265,27 +278,39 @@ export default function ReportsFeaturePage() {
             <Tooltip title="Show data from the start of this month to today">
               <Button
                 size="small"
+                variant={from === new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().slice(0, 10) ? "contained" : "outlined"}
                 onClick={() => {
                   const d = new Date();
                   const mStart = new Date(d.getFullYear(), d.getMonth(), 1).toISOString().slice(0, 10);
                   setFrom(mStart);
                   setTo(todayStr);
                 }}
+                sx={{ textTransform: "none" }}
               >
                 This Month
               </Button>
             </Tooltip>
             <Tooltip title="Show data from January 1st to today">
-              <Button size="small" onClick={() => { setFrom(ytdStr); setTo(todayStr); }}>
+              <Button 
+                size="small" 
+                variant={from === ytdStr && to === todayStr ? "contained" : "outlined"}
+                onClick={() => { setFrom(ytdStr); setTo(todayStr); }}
+                sx={{ textTransform: "none" }}
+              >
                 Year to Date
               </Button>
             </Tooltip>
             <Tooltip title="Show all available data">
-              <Button size="small" onClick={() => { setFrom(""); setTo(""); }}>
+              <Button 
+                size="small" 
+                variant={!from && !to ? "contained" : "outlined"}
+                onClick={() => { setFrom(""); setTo(""); }}
+                sx={{ textTransform: "none" }}
+              >
                 All Time
               </Button>
             </Tooltip>
-            <Button size="small" variant="outlined" onClick={refresh}>
+            <Button size="small" variant="outlined" onClick={refresh} sx={{ textTransform: "none" }}>
               Refresh
             </Button>
           </Grid>
@@ -328,38 +353,38 @@ export default function ReportsFeaturePage() {
           </Grid>
 
           {/* Advanced Filters */}
-          <Grid size={{ xs: 12 }}>
-            <Collapse in={showAdvanced} unmountOnExit>
-              <Grid container spacing={2}>
-                <Grid size={{ xs: 12, md: 6 }}>
-                  <TagInput
-                    label="Filter by Gender"
-                    value={gender}
-                    onChange={setGender}
-                    placeholder="e.g., M, F"
-                  />
-                </Grid>
-                <Grid size={{ xs: 12, md: 3 }}>
-                  <TextField
-                    label="Minimum Age"
-                    type="number"
-                    value={ageMin}
-                    onChange={(e) => setAgeMin(e.target.value)}
-                    fullWidth
-                  />
-                </Grid>
-                <Grid size={{ xs: 12, md: 3 }}>
-                  <TextField
-                    label="Maximum Age"
-                    type="number"
-                    value={ageMax}
-                    onChange={(e) => setAgeMax(e.target.value)}
-                    fullWidth
-                  />
-                </Grid>
+          <Collapse in={showAdvanced} unmountOnExit>
+            <Grid container spacing={2} sx={{ width: '100%', px: 2, pb: 2 }}>
+              <Grid size={{ xs: 12, md: 6 }}>
+                <TagInput
+                  label="Filter by Gender"
+                  value={gender}
+                  onChange={setGender}
+                  placeholder="e.g., M, F"
+                />
               </Grid>
-            </Collapse>
-          </Grid>
+              <Grid size={{ xs: 12, md: 3 }}>
+                <TextField
+                  label="Minimum Age"
+                  type="number"
+                  value={ageMin}
+                  onChange={(e) => setAgeMin(e.target.value)}
+                  fullWidth
+                  size="small"
+                />
+              </Grid>
+              <Grid size={{ xs: 12, md: 3 }}>
+                <TextField
+                  label="Maximum Age"
+                  type="number"
+                  value={ageMax}
+                  onChange={(e) => setAgeMax(e.target.value)}
+                  fullWidth
+                  size="small"
+                />
+              </Grid>
+            </Grid>
+          </Collapse>
 
           {/* Active Filters */}
           {activeChips.length > 0 && (
@@ -377,6 +402,7 @@ export default function ReportsFeaturePage() {
                   onClick={() => {
                     setStatus([]); setGender([]); setRegion([]); setIndustry([]); setAgeMin(""); setAgeMax("");
                   }}
+                  sx={{ textTransform: "none" }}
                 >
                   Clear All
                 </Button>
@@ -390,7 +416,7 @@ export default function ReportsFeaturePage() {
       <Grid container spacing={3}>
         <Grid size={{ xs: 12, lg: 6 }}>
           {/* Aggregate Chart */}
-          <Paper variant="outlined" sx={{ p: 3, borderRadius: 2, boxShadow: 1, height: '100%' }}>
+          <Paper variant="outlined" sx={{ p: 3, borderRadius: 2, boxShadow: 1, height: '100%', bgcolor: 'background.paper' }}>
             <Typography variant="h6" fontWeight="bold" gutterBottom>
               Data Breakdown by {groupBy}
             </Typography>
@@ -431,7 +457,7 @@ export default function ReportsFeaturePage() {
         </Grid>
         <Grid size={{ xs: 12, lg: 6 }}>
           {/* Time Series Chart */}
-          <Paper variant="outlined" sx={{ p: 3, borderRadius: 2, boxShadow: 1, height: '100%' }}>
+          <Paper variant="outlined" sx={{ p: 3, borderRadius: 2, boxShadow: 1, height: '100%', bgcolor: 'background.paper' }}>
             <Typography variant="h6" fontWeight="bold" gutterBottom>
               Registration Trends Over Time
             </Typography>
@@ -492,6 +518,7 @@ function TagInput({
         }}
         placeholder={placeholder}
         fullWidth
+        size="small"
       />
       {value.length > 0 && (
         <div className="mt-1 flex flex-wrap gap-1">
