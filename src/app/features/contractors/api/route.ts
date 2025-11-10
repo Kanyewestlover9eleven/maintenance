@@ -50,18 +50,29 @@ export async function POST(req: Request) {
 
   const created = await prisma.contractor.create({
     data: {
-      name:           b.name ?? null,
-      gender:         b.gender ?? null,
-      age:            toInt(b.age) ?? null,
-      nationalId:     b.nationalId ?? null,
-      membershipDate: parseMaybeDate(b.membershipDate),
-      companyLicense: b.companyLicense ?? null,
-      addressEmail:   b.addressEmail ?? null,
-      contactFax:     b.contactFax ?? null,
-      region:         b.region ?? null,
-      coreBusiness:   b.coreBusiness ?? null,
-      industryType:   b.industryType ?? null,
-      status:         (b.status as MemberStatus) ?? MemberStatus.ACTIVE,
+      name:            b.name ?? null,
+      gender:          b.gender ?? null,
+      age:             toInt(b.age) ?? null,
+      nationalId:      b.nationalId ?? null,
+      membershipDate:  parseMaybeDate(b.membershipDate),
+
+      // ✅ New fields
+      companyRegNo:    b.companyRegNo ?? null,
+      businessAddress: b.businessAddress ?? null,
+      postalAddress:   b.postalAddress ?? null,
+      email:           b.email ?? null,
+      officePhone:     b.officePhone ?? null,
+      mobilePhone:     b.mobilePhone ?? null,
+      fax:             b.fax ?? null,
+      website:         b.website ?? null,
+
+      companyLicense:  b.companyLicense ?? null,
+      addressEmail:    b.addressEmail ?? null,
+      contactFax:      b.contactFax ?? null,
+      region:          b.region ?? null,
+      coreBusiness:    b.coreBusiness ?? null,
+      industryType:    b.industryType ?? null,
+      status:          (b.status as MemberStatus) ?? MemberStatus.ACTIVE,
     },
   });
 

@@ -1,3 +1,4 @@
+// src/app/(web)/contact/page.tsx
 "use client";
 import React, { useState } from "react";
 import Image from "next/image";
@@ -151,7 +152,11 @@ export default function ContactPage() {
   const [uploadingReceipt, setUploadingReceipt] = useState(false);
   const [receiptErr, setReceiptErr] = useState<string | null>(null);
 
-  // short setters
+  // NEW: State for validation errors and submission status
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [submitting, setSubmitting] = useState(false);
+
+  // short setters (remain the same)
   const setField = <K extends keyof RegistrationData>(k: K, v: RegistrationData[K]) => setReg((r) => ({ ...r, [k]: v }));
   const setA = <K extends keyof SectionA>(k: K, v: SectionA[K]) => setReg((r) => ({ ...r, sectionA: { ...r.sectionA, [k]: v } }));
   const setB = <K extends keyof SectionB>(k: K, v: SectionB[K]) => setReg((r) => ({ ...r, sectionB: { ...r.sectionB, [k]: v } }));
@@ -165,10 +170,103 @@ export default function ContactPage() {
       return { ...r, sectionD: { contacts: next } };
     });
   const setE = <K extends keyof SectionE>(k: K, v: SectionE[K]) => setReg((r) => ({ ...r, sectionE: { ...r.sectionE, [k]: v } }));
+
   const handleInquiryChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setInquiry((i) => ({ ...i, [e.target.name]: e.target.value }));
 
-  // upload receipt PDF to /api/uploads/receipt, store public URL
+  // NEW: Validation function
+  const validateForm = (): boolean => {
+    const newErrors: Record<string, string> = {};
+
+    // Validate Section A
+    if (!reg.sectionA.applicantName.trim()) {
+      newErrors.sectionAapplicantName = "Applicant Name is required.";
+    }
+    if (!reg.sectionA.icNumber.trim()) {
+      newErrors.sectionAicNumber = "IC Number is required.";
+    } else if (!/^\d{6}-\d{2}-\d{4}$/.test(reg.sectionA.icNumber)) { // Example IC format: 990101-01-1234
+      newErrors.sectionAicNumber = "IC Number format is invalid (e.g., 990101-01-1234).";
+    }
+    if (!reg.sectionA.contactEmail.trim()) {
+      newErrors.sectionAcontactEmail = "Email Address is required.";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(reg.sectionA.contactEmail)) {
+      newErrors.sectionAcontactEmail = "Email Address format is invalid.";
+    }
+    if (!reg.sectionA.contactHP.trim()) {
+      newErrors.sectionAcontactHP = "HP is required.";
+    } else if (!/^(\+?6?01)[0-9]{8,9}$/.test(reg.sectionA.contactHP.replace(/\s/g, ''))) { // Example MY format
+      newErrors.sectionAcontactHP = "HP format is invalid (e.g., +60123456789).";
+    }
+
+    // Validate Section B (if Business Owner)
+    if (reg.isBusinessOwner) {
+      if (!reg.sectionB.orgName.trim()) {
+        newErrors.sectionBorgName = "Organization Name is required.";
+      }
+      if (!reg.sectionB.businessAddress.trim()) {
+        newErrors.sectionBbusinessAddress = "Business Address is required.";
+      }
+      if (!reg.sectionB.businessRegNo.trim()) {
+        newErrors.sectionBbusinessRegNo = "Business Registration No. is required.";
+      }
+    }
+
+    // Validate Section C (if Non-owner)
+    if (!reg.isBusinessOwner) {
+      if (!reg.sectionC.orgName.trim()) {
+        newErrors.sectionCorgName = "Organization Name is required.";
+      }
+      if (!reg.sectionC.address.trim()) {
+        newErrors.sectionCaddress = "Address is required.";
+      }
+    }
+
+    // Validate Section D contacts
+    reg.sectionD.contacts.forEach((contact, idx) => {
+      if (!contact.fullName.trim()) {
+        newErrors[`sectionDcontact${idx}fullName`] = `Contact ${idx + 1} Full Name is required.`;
+      }
+      if (!contact.icNumber.trim()) {
+        newErrors[`sectionDcontact${idx}icNumber`] = `Contact ${idx + 1} IC Number is required.`;
+      } else if (!/^\d{6}-\d{2}-\d{4}$/.test(contact.icNumber)) {
+        newErrors[`sectionDcontact${idx}icNumber`] = `Contact ${idx + 1} IC Number format is invalid.`;
+      }
+      if (!contact.email.trim()) {
+        newErrors[`sectionDcontact${idx}email`] = `Contact ${idx + 1} Email is required.`;
+      } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.email)) {
+        newErrors[`sectionDcontact${idx}email`] = `Contact ${idx + 1} Email format is invalid.`;
+      }
+    });
+
+    // Validate Section E
+    if (!reg.sectionE.proposerName.trim()) {
+      newErrors.sectionEproposerName = "Proposer Name is required.";
+    }
+    if (!reg.sectionE.proposerSignature.trim()) {
+      newErrors.sectionEproposerSignature = "Proposer Signature is required.";
+    }
+    if (!reg.sectionE.seconderName.trim()) {
+      newErrors.sectionEseconderName = "Seconder Name is required.";
+    }
+    if (!reg.sectionE.seconderSignature.trim()) {
+      newErrors.sectionEseconderSignature = "Seconder Signature is required.";
+    }
+
+    // Validate Receipt Upload
+    if (!receiptUrl) {
+      newErrors.receipt = "Payment receipt is required.";
+    }
+
+    // Validate Declaration Agreement
+    if (!reg.declarationAgreed) {
+      newErrors.declaration = "You must agree to the declaration.";
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  // upload receipt PDF (remains largely the same)
   async function handleReceiptPdf(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -189,6 +287,12 @@ export default function ContactPage() {
       if (!r.ok) throw new Error(await r.text());
       const { url } = await r.json();
       setReceiptUrl(url);
+      // Clear receipt error if upload is successful
+      setErrors(prev => {
+          const newErrors = {...prev};
+          delete newErrors.receipt;
+          return newErrors;
+      });
     } catch (err: any) {
       setReceiptErr(err?.message || "Upload failed");
     } finally {
@@ -196,75 +300,133 @@ export default function ContactPage() {
     }
   }
 
-  /** Submit — keep DB the same. Persist full form under licenses.__fullForm, and stash receipt in otherRegistrations as a tagged line. */
+  // Modified submitRegistration function
   const submitRegistration = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!reg.declarationAgreed) {
-      alert("Agree to the declaration.");
+    setSubmitting(true); // NEW: Disable button during submission
+
+    // Validate before submission
+    if (!validateForm()) {
+      alert("Please correct the errors before submitting.");
+      setSubmitting(false); // NEW: Re-enable button if validation fails
       return;
     }
-    const isOwner = reg.isBusinessOwner;
-    const companyName =
-      (isOwner ? reg.sectionB.orgName : reg.sectionC.orgName) || reg.sectionA.applicantName || "Applicant";
-    const companyNumber = isOwner ? reg.sectionB.businessRegNo || undefined : undefined;
-    const registeredAddress = isOwner ? reg.sectionB.businessAddress || undefined : reg.sectionC.address || undefined;
-    const correspondenceAddress = reg.sectionA.postalAddress || undefined;
-    const email = reg.sectionA.contactEmail || undefined;
-    const phone = reg.sectionA.contactHP || reg.sectionA.contactOffice || undefined;
-    const licenses = {
-      cidb: !!reg.sectionB.licenses.cidb,
-      cidbGrade: reg.sectionB.licenses.cidbGrade || undefined,
-      cidbSubHeads: reg.sectionB.licenses.cidbSubHeads || undefined,
-      mof: !!reg.sectionB.licenses.mof,
-      ePerolehan: !!reg.sectionB.licenses.ePerolehan,
-      other: reg.sectionB.licenses.other || undefined,
-      __fullForm: reg,
-    };
-    const otherRegistrations: string[] = [];
-    if (receiptUrl) otherRegistrations.push(`RECEIPT:${receiptUrl}`);
-    const payload = {
-      companyName,
-      companyNumber,
-      registrationDate: undefined,
-      registeredAddress,
-      correspondenceAddress,
-      website: undefined,
-      email,
-      phone,
-      fax: undefined,
-      authorisedCapital: undefined,
-      paidUpCapital: undefined,
-      dayakEquity: undefined,
-      contactPersonName: reg.sectionA.applicantName || undefined,
-      contactPersonDesignation: isOwner ? "Owner" : reg.sectionC.positionDept || undefined,
-      contactPersonPhone: phone,
-      directors: [],
-      licenses,
-      otherRegistrations,
-    };
+
     try {
+      const isOwner = reg.isBusinessOwner;
+      const companyName =
+        (isOwner ? reg.sectionB.orgName : reg.sectionC.orgName) || reg.sectionA.applicantName || "Applicant";
+      const companyNumber = isOwner ? reg.sectionB.businessRegNo || undefined : undefined;
+      const registeredAddress = isOwner ? reg.sectionB.businessAddress || undefined : reg.sectionC.address || undefined;
+      const correspondenceAddress = reg.sectionA.postalAddress || undefined;
+      const email = reg.sectionA.contactEmail || undefined; // This is now validated
+      const phone = reg.sectionA.contactHP || reg.sectionA.contactOffice || undefined; // This is now validated
+
+      const licenses = {
+        cidb: !!reg.sectionB.licenses.cidb,
+        cidbGrade: reg.sectionB.licenses.cidbGrade || undefined,
+        cidbSubHeads: reg.sectionB.licenses.cidbSubHeads || undefined,
+        mof: !!reg.sectionB.licenses.mof,
+        ePerolehan: !!reg.sectionB.licenses.ePerolehan,
+        other: reg.sectionB.licenses.other || undefined,
+        __fullForm: reg,
+      };
+
+      const otherRegistrations: string[] = [];
+      if (receiptUrl) otherRegistrations.push(`RECEIPT:${receiptUrl}`);
+
+      const payload = {
+        companyName,
+        companyNumber,
+        registrationDate: undefined,
+        registeredAddress,
+        correspondenceAddress,
+        website: undefined,
+        email, // Use the validated email
+        phone, // Use the validated phone
+        fax: undefined,
+        authorisedCapital: undefined,
+        paidUpCapital: undefined,
+        dayakEquity: undefined,
+        contactPersonName: reg.sectionA.applicantName || undefined,
+        contactPersonDesignation: isOwner ? "Owner" : reg.sectionC.positionDept || undefined,
+        contactPersonPhone: phone, // Use the validated phone
+        directors: [],
+        licenses,
+        otherRegistrations,
+      };
+
       const res = await fetch("/api/registrations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
+
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
         throw new Error(err.error || "Failed to register");
       }
+
       await res.json();
-      alert("Registration submitted.");
+
+      // NEW: Send confirmation email (example implementation)
+      // In a real application, you would call your backend endpoint to send the email
+      try {
+        const emailPayload = {
+          to: email, // Use the validated applicant email
+          subject: "DCCI Membership Application Submitted",
+          body: `Dear ${reg.sectionA.applicantName},\n\nYour membership application has been successfully submitted. We will review it and get back to you soon.\n\nThank you for joining DCCI.\n\nBest regards,\nDCCI Secretariat`
+        };
+        // Example call to your email API endpoint
+        // const emailRes = await fetch('/api/send-email', {
+        //   method: 'POST',
+        //   headers: { 'Content-Type': 'application/json' },
+        //   body: JSON.stringify(emailPayload),
+        // });
+        // if (!emailRes.ok) console.error('Email notification failed:', await emailRes.text());
+        console.log("Email notification would be sent to:", email); // Placeholder
+      } catch (emailErr) {
+        console.error("Error sending confirmation email:", emailErr);
+        // Decide whether to show an alert here or log it silently
+        // alert("Registration successful, but confirmation email failed to send.");
+      }
+
+      alert("Registration submitted successfully.");
       setReg(initialReg);
       setReceiptUrl("");
       setRegOpen(false);
+      setErrors({}); // Clear errors on success
     } catch (error: any) {
       alert(error?.message || "Registration failed.");
+    } finally {
+      setSubmitting(false); // NEW: Re-enable button after submission completes (success or failure)
     }
   };
 
   // In your contact page, replace the submitInquiry function:
   const submitInquiry = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // NEW: Validate name and message before submission
+    if (!inquiry.name.trim()) {
+      alert("Please enter your name.");
+      return;
+    }
+    if (!inquiry.message.trim()) {
+      alert("Please enter your message.");
+      return;
+    }
+    if (!inquiry.email.trim()) {
+      alert("Please enter your email.");
+      return;
+    }
+    // Optional: Add email format validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(inquiry.email)) {
+      alert("Please enter a valid email address.");
+      return;
+    }
+
     try {
       const response = await fetch("/api/inquiries", {
         method: "POST",
@@ -275,7 +437,7 @@ export default function ContactPage() {
         const error = await response.json();
         throw new Error(error.error || "Failed to submit inquiry");
       }
-      alert(`Thanks, ${inquiry.name}. We’ll be in touch.`);
+      alert(`Thanks, ${inquiry.name}. We'll be in touch.`);
       setInquiry({ name: "", email: "", message: "" });
     } catch (error: any) {
       alert(error.message || "Failed to submit inquiry. Please try again.");
@@ -458,18 +620,20 @@ export default function ContactPage() {
                     <input 
                       value={reg.sectionA.applicantName} 
                       onChange={(e) => setA("applicantName", e.target.value)} 
-                      className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition" 
+                      className={`w-full border ${errors.sectionAapplicantName ? 'border-red-500' : 'border-gray-300'} rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition`} 
                       required 
                     />
+                    {errors.sectionAapplicantName && <p className="text-red-500 text-xs mt-1">{errors.sectionAapplicantName}</p>}
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Identification Card (New) *</label>
                     <input 
                       value={reg.sectionA.icNumber} 
                       onChange={(e) => setA("icNumber", e.target.value)} 
-                      className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition" 
+                      className={`w-full border ${errors.sectionAicNumber ? 'border-red-500' : 'border-gray-300'} rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition`} 
                       required 
                     />
+                    {errors.sectionAicNumber && <p className="text-red-500 text-xs mt-1">{errors.sectionAicNumber}</p>}
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Date of Birth</label>
@@ -515,21 +679,25 @@ export default function ContactPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Email Address</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Email Address *</label>
                     <input 
                       type="email" 
                       value={reg.sectionA.contactEmail} 
                       onChange={(e) => setA("contactEmail", e.target.value)} 
-                      className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition" 
+                      className={`w-full border ${errors.sectionAcontactEmail ? 'border-red-500' : 'border-gray-300'} rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition`} 
+                      required 
                     />
+                    {errors.sectionAcontactEmail && <p className="text-red-500 text-xs mt-1">{errors.sectionAcontactEmail}</p>}
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">HP</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">HP *</label>
                     <input 
                       value={reg.sectionA.contactHP} 
                       onChange={(e) => setA("contactHP", e.target.value)} 
-                      className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition" 
+                      className={`w-full border ${errors.sectionAcontactHP ? 'border-red-500' : 'border-gray-300'} rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition`} 
+                      required 
                     />
+                    {errors.sectionAcontactHP && <p className="text-red-500 text-xs mt-1">{errors.sectionAcontactHP}</p>}
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Hometown</label>
@@ -619,29 +787,35 @@ export default function ContactPage() {
                       />
                     </div>
                     <div className="sm:col-span-2">
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Name of Organization</label>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">Name of Organization *</label>
                       <input 
                         value={reg.sectionB.orgName} 
                         onChange={(e) => setB("orgName", e.target.value)} 
-                        className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition" 
+                        className={`w-full border ${errors.sectionBorgName ? 'border-red-500' : 'border-gray-300'} rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition`} 
+                        required 
                       />
+                      {errors.sectionBorgName && <p className="text-red-500 text-xs mt-1">{errors.sectionBorgName}</p>}
                     </div>
                     <div className="sm:col-span-2">
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Business Address</label>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">Business Address *</label>
                       <textarea 
                         rows={2} 
                         value={reg.sectionB.businessAddress} 
                         onChange={(e) => setB("businessAddress", e.target.value)} 
-                        className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition" 
+                        className={`w-full border ${errors.sectionBbusinessAddress ? 'border-red-500' : 'border-gray-300'} rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition`} 
+                        required 
                       />
+                      {errors.sectionBbusinessAddress && <p className="text-red-500 text-xs mt-1">{errors.sectionBbusinessAddress}</p>}
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Business Registration No.</label>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">Business Registration No. *</label>
                       <input 
                         value={reg.sectionB.businessRegNo} 
                         onChange={(e) => setB("businessRegNo", e.target.value)} 
-                        className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition" 
+                        className={`w-full border ${errors.sectionBbusinessRegNo ? 'border-red-500' : 'border-gray-300'} rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition`} 
+                        required 
                       />
+                      {errors.sectionBbusinessRegNo && <p className="text-red-500 text-xs mt-1">{errors.sectionBbusinessRegNo}</p>}
                     </div>
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1">Ownership (Name of Owner)</label>
@@ -755,21 +929,25 @@ export default function ContactPage() {
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Name of Organization (formal)</label>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">Name of Organization (formal) *</label>
                       <input 
                         value={reg.sectionC.orgName} 
                         onChange={(e) => setC("orgName", e.target.value)} 
-                        className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition" 
+                        className={`w-full border ${errors.sectionCorgName ? 'border-red-500' : 'border-gray-300'} rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition`} 
+                        required 
                       />
+                      {errors.sectionCorgName && <p className="text-red-500 text-xs mt-1">{errors.sectionCorgName}</p>}
                     </div>
                     <div className="sm:col-span-2">
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Address (Business or Home)</label>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">Address (Business or Home) *</label>
                       <textarea 
                         rows={2} 
                         value={reg.sectionC.address} 
                         onChange={(e) => setC("address", e.target.value)} 
-                        className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition" 
+                        className={`w-full border ${errors.sectionCaddress ? 'border-red-500' : 'border-gray-300'} rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition`} 
+                        required 
                       />
+                      {errors.sectionCaddress && <p className="text-red-500 text-xs mt-1">{errors.sectionCaddress}</p>}
                     </div>
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1">Position / Department</label>
@@ -816,20 +994,22 @@ export default function ContactPage() {
                       <h4 className="font-medium text-gray-900 mb-4">Contact {idx + 1}</h4>
                       <div className="grid sm:grid-cols-2 gap-5">
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-1">Full Name (as in IC)</label>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">Full Name (as in IC) *</label>
                           <input 
                             value={reg.sectionD.contacts[idx].fullName} 
                             onChange={(e) => setD(idx, "fullName", e.target.value)} 
-                            className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition" 
+                            className={`w-full border ${errors[`sectionDcontact${idx}fullName`] ? 'border-red-500' : 'border-gray-300'} rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition`} 
                           />
+                          {errors[`sectionDcontact${idx}fullName`] && <p className="text-red-500 text-xs mt-1">{errors[`sectionDcontact${idx}fullName`]}</p>}
                         </div>
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-1">Identification Card (New)</label>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">Identification Card (New) *</label>
                           <input 
                             value={reg.sectionD.contacts[idx].icNumber} 
                             onChange={(e) => setD(idx, "icNumber", e.target.value)} 
-                            className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition" 
+                            className={`w-full border ${errors[`sectionDcontact${idx}icNumber`] ? 'border-red-500' : 'border-gray-300'} rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition`} 
                           />
+                          {errors[`sectionDcontact${idx}icNumber`] && <p className="text-red-500 text-xs mt-1">{errors[`sectionDcontact${idx}icNumber`]}</p>}
                         </div>
                         <div>
                           <label className="block text-sm font-medium text-gray-700 mb-1">Relationship with Applicant</label>
@@ -873,13 +1053,14 @@ export default function ContactPage() {
                           />
                         </div>
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-1">Email Address</label>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">Email Address *</label>
                           <input 
                             type="email" 
                             value={reg.sectionD.contacts[idx].email} 
                             onChange={(e) => setD(idx, "email", e.target.value)} 
-                            className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition" 
+                            className={`w-full border ${errors[`sectionDcontact${idx}email`] ? 'border-red-500' : 'border-gray-300'} rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition`} 
                           />
+                          {errors[`sectionDcontact${idx}email`] && <p className="text-red-500 text-xs mt-1">{errors[`sectionDcontact${idx}email`]}</p>}
                         </div>
                         <div>
                           <label className="block text-sm font-medium text-gray-700 mb-1">Hometown</label>
@@ -917,14 +1098,14 @@ export default function ContactPage() {
                     type="checkbox" 
                     checked={reg.declarationAgreed} 
                     onChange={(e) => setField("declarationAgreed", e.target.checked)} 
-                    className="mt-1 h-4 w-4 text-blue-600 focus:ring-blue-500 rounded"
+                    className={`mt-1 h-4 w-4 text-blue-600 focus:ring-blue-500 rounded ${errors.declaration ? 'border-red-500' : ''}`}
                   />
                   <span className="text-gray-700">
                     Declaration: I shall fully abide by the rules and regulations of the DCCI's Constitution.
                   </span>
                 </label>
+                {errors.declaration && <p className="text-red-500 text-xs mt-1">{errors.declaration}</p>}
               </div>
-
               {/* ✅ NEW: Disclaimer Section */}
               <fieldset className="border border-gray-200 p-5 rounded-xl">
                 <legend className="px-2 py-1 text-lg font-semibold text-gray-900">
@@ -938,7 +1119,6 @@ export default function ContactPage() {
                   >
                     {showDisclaimer ? '▲ Hide Guidelines' : '▼ View Full Guidelines'}
                   </button>
-                  
                   {showDisclaimer && (
                     <div className="mt-4 p-4 bg-gray-50 rounded-lg text-sm text-gray-700 max-h-96 overflow-y-auto">
                       <ol className="list-decimal pl-5 space-y-2">
@@ -973,26 +1153,27 @@ export default function ContactPage() {
                   )}
                 </div>
               </fieldset>
-
               {/* SECTION E */}
               <fieldset className="border border-gray-200 p-5 rounded-xl">
                 <legend className="px-2 py-1 text-lg font-semibold text-gray-900">SECTION E: PROPOSER & SECONDER</legend>
                 <div className="grid sm:grid-cols-2 gap-5 mt-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Name of Proposer</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Name of Proposer *</label>
                     <input 
                       value={reg.sectionE.proposerName} 
                       onChange={(e) => setE("proposerName", e.target.value)} 
-                      className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition" 
+                      className={`w-full border ${errors.sectionEproposerName ? 'border-red-500' : 'border-gray-300'} rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition`} 
                     />
+                    {errors.sectionEproposerName && <p className="text-red-500 text-xs mt-1">{errors.sectionEproposerName}</p>}
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Proposer Signature (type name)</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Proposer Signature (type name) *</label>
                     <input 
                       value={reg.sectionE.proposerSignature} 
                       onChange={(e) => setE("proposerSignature", e.target.value)} 
-                      className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition" 
+                      className={`w-full border ${errors.sectionEproposerSignature ? 'border-red-500' : 'border-gray-300'} rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition`} 
                     />
+                    {errors.sectionEproposerSignature && <p className="text-red-500 text-xs mt-1">{errors.sectionEproposerSignature}</p>}
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Proposer Date</label>
@@ -1004,20 +1185,22 @@ export default function ContactPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Name of Seconder</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Name of Seconder *</label>
                     <input 
                       value={reg.sectionE.seconderName} 
                       onChange={(e) => setE("seconderName", e.target.value)} 
-                      className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition" 
+                      className={`w-full border ${errors.sectionEseconderName ? 'border-red-500' : 'border-gray-300'} rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition`} 
                     />
+                    {errors.sectionEseconderName && <p className="text-red-500 text-xs mt-1">{errors.sectionEseconderName}</p>}
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Seconder Signature (type name)</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Seconder Signature (type name) *</label>
                     <input 
                       value={reg.sectionE.seconderSignature} 
                       onChange={(e) => setE("seconderSignature", e.target.value)} 
-                      className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition" 
+                      className={`w-full border ${errors.sectionEseconderSignature ? 'border-red-500' : 'border-gray-300'} rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition`} 
                     />
+                    {errors.sectionEseconderSignature && <p className="text-red-500 text-xs mt-1">{errors.sectionEseconderSignature}</p>}
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Seconder Date</label>
@@ -1030,11 +1213,9 @@ export default function ContactPage() {
                   </div>
                 </div>
               </fieldset>
-
               {/* Payment receipt upload */}
               <fieldset className="border border-gray-200 p-5 rounded-xl">
                 <legend className="px-2 py-1 text-lg font-semibold text-gray-900">Payment Instructions & Receipt Upload</legend>
-                
                 {/* Bank Details */}
                 <div className="mt-4 p-4 bg-blue-50 rounded-lg border border-blue-200">
                   <h4 className="font-semibold text-blue-800 mb-2">Bank Transfer Details</h4>
@@ -1050,24 +1231,23 @@ export default function ContactPage() {
                     <span className="font-medium">Fax the pay-in slip to:</span> <strong>082-422806</strong>
                   </p>
                 </div>
-
                 {/* Upload */}
                 <div className="mt-6 space-y-3">
                   <label className="block text-sm font-medium text-gray-700">
-                    Upload Payment Receipt (PDF)
+                    Upload Payment Receipt (PDF) *
                   </label>
                   <input
                     type="file"
                     accept="application/pdf"
                     onChange={handleReceiptPdf}
-                    className="block w-full text-sm text-gray-500
+                    className={`block w-full text-sm text-gray-500
                       file:mr-4 file:py-2 file:px-4
                       file:rounded-lg file:border-0
                       file:text-sm file:font-semibold
                       file:bg-blue-50 file:text-blue-700
                       hover:file:bg-blue-100
-                      border border-gray-300 rounded-lg px-3 py-2
-                      focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+                      ${errors.receipt ? 'border-red-500' : 'border-gray-300'} rounded-lg px-3 py-2
+                      focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition`}
                   />
                   {uploadingReceipt && <p className="text-sm text-gray-600">Uploading…</p>}
                   {receiptUrl && (
@@ -1076,13 +1256,15 @@ export default function ContactPage() {
                     </p>
                   )}
                   {receiptErr && <p className="text-sm text-red-600">{receiptErr}</p>}
+                  {errors.receipt && <p className="text-red-500 text-xs mt-1">{errors.receipt}</p>}
                 </div>
               </fieldset>
               <button 
                 type="submit" 
-                className="w-full bg-gradient-to-r from-blue-600 to-indigo-700 text-white py-3 rounded-lg hover:from-blue-700 hover:to-indigo-800 transition-all duration-300 shadow-md hover:shadow-lg"
+                disabled={submitting} // NEW: Disable button during submission
+                className={`w-full bg-gradient-to-r from-blue-600 to-indigo-700 text-white py-3 rounded-lg hover:from-blue-700 hover:to-indigo-800 transition-all duration-300 shadow-md hover:shadow-lg ${submitting ? 'opacity-70 cursor-not-allowed' : ''}`}
               >
-                Submit Application
+                {submitting ? 'Submitting...' : 'Submit Application'} {/* NEW: Button text changes during submission */}
               </button>
             </form>
           </div>

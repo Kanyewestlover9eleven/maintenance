@@ -39,6 +39,12 @@ function MediaPageInner() {
     },
   });
 
+  const [preview, setPreview] = useState<{ images: string[]; index: number } | null>(null);
+
+  const openPreview = (images: string[], index: number) => {
+    setPreview({ images, index });
+  };
+
   if (isLoading) {
     return (
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
@@ -87,7 +93,11 @@ function MediaPageInner() {
           >
             <div className="h-48 w-full overflow-hidden bg-gray-100 relative group">
               {/* Image Slider Component */}
-              <ImageSlider images={Array.isArray(file.images) ? file.images : []} alt={file.alternativeText || file.name} />
+              <ImageSlider 
+                images={Array.isArray(file.images) ? file.images : []} 
+                alt={file.alternativeText || file.name} 
+                onClick={(index) => openPreview(Array.isArray(file.images) ? file.images : [], index)}
+              />
             </div>
             <div className="p-5">
               {file.text && (
@@ -97,12 +107,29 @@ function MediaPageInner() {
           </li>
         ))}
       </ul>
+
+      {/* Preview Modal */}
+      {preview && (
+        <ImagePreviewModal
+          images={preview.images}
+          initialIndex={preview.index}
+          onClose={() => setPreview(null)}
+        />
+      )}
     </div>
   );
 }
 
 // Sub-component for the image slider
-function ImageSlider({ images, alt }: { images: string[]; alt: string }) {
+function ImageSlider({ 
+  images, 
+  alt,
+  onClick 
+}: { 
+  images: string[]; 
+  alt: string;
+  onClick: (index: number) => void;
+}) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -158,11 +185,12 @@ function ImageSlider({ images, alt }: { images: string[]; alt: string }) {
           key={index}
           src={imgUrl}
           alt={`${alt} - Image ${index + 1}`} // Provide specific alt text for each image
-          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-500 ${
+          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-500 cursor-pointer ${
             index === currentIndex ? "opacity-100" : "opacity-0"
           }`}
           loading="lazy"
           style={{ display: index === currentIndex ? 'block' : 'none' }} // Ensure only one image is visible at a time
+          onClick={() => onClick(index)} // Add click handler
         />
       ))}
       {/* Optional: Indicators/Dots */}
@@ -180,6 +208,91 @@ function ImageSlider({ images, alt }: { images: string[]; alt: string }) {
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+// New component for the preview modal
+function ImagePreviewModal({ 
+  images, 
+  initialIndex, 
+  onClose 
+}: { 
+  images: string[]; 
+  initialIndex: number; 
+  onClose: () => void 
+}) {
+  const [currentIndex, setCurrentIndex] = useState(initialIndex);
+
+  const nextImage = () => {
+    setCurrentIndex((prev) => (prev + 1) % images.length);
+  };
+
+  const prevImage = () => {
+    setCurrentIndex((prev) => (prev - 1 + images.length) % images.length);
+  };
+
+  // Handle keyboard navigation
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+      if (e.key === 'ArrowRight') nextImage();
+      if (e.key === 'ArrowLeft') prevImage();
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
+
+  return (
+    <div 
+      className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 p-4"
+      onClick={onClose}
+    >
+      <div 
+        className="relative max-w-6xl max-h-[90vh]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <button
+          onClick={onClose}
+          className="absolute top-4 right-4 bg-black bg-opacity-50 text-white rounded-full p-2 z-10 hover:bg-opacity-75"
+          aria-label="Close preview"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+
+        <button
+          onClick={prevImage}
+          className="absolute left-4 top-1/2 transform -translate-y-1/2 bg-black bg-opacity-50 text-white rounded-full p-2 z-10 hover:bg-opacity-75"
+          aria-label="Previous image"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+          </svg>
+        </button>
+
+        <button
+          onClick={nextImage}
+          className="absolute right-4 top-1/2 transform -translate-y-1/2 bg-black bg-opacity-50 text-white rounded-full p-2 z-10 hover:bg-opacity-75"
+          aria-label="Next image"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
+
+        <img
+          src={images[currentIndex]}
+          alt={`Preview ${currentIndex + 1}`}
+          className="max-h-[80vh] max-w-[90vw] object-contain"
+        />
+
+        <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 bg-black bg-opacity-50 text-white px-3 py-1 rounded-full text-sm">
+          {currentIndex + 1} / {images.length}
+        </div>
+      </div>
     </div>
   );
 }
