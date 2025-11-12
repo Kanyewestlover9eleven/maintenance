@@ -1,3 +1,4 @@
+// src/app/api/reports/aggregate/route.ts
 import { NextResponse } from "next/server";
 import { PrismaClient, Prisma } from "@prisma/client";
 
@@ -66,12 +67,14 @@ export async function GET(req: Request) {
     by: [groupBy as any],
     where,
     _count: { _all: true },
+    _sum: { age: true }, // Add sum of age for calculating average
   });
 
-  // Normalize nulls & field names
+  // Normalize nulls & field names, calculate average age
   const data = gb.map((row) => ({
     label: (row as any)[groupBy] ?? "Unknown",
     count: (row as any)._count._all as number,
+    totalAge: (row as any)._sum.age as number | null, // Include total age for average calculation
   }));
 
   return NextResponse.json({ data });

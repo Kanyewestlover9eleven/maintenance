@@ -8,30 +8,63 @@ import { useQuery } from "@tanstack/react-query";
 // Define the FAQ type
 type FAQ = {
   id: number;
-  q: string;
+  q: string; // The primary question
   a: string;
+  keywords: string[]; // Array of keywords and phrases to trigger this answer
 };
-
-// Define the message type
-type Msg = { sender: "user" | "bot"; text: string };
 
 // Function to fetch FAQs from Strapi (or any API)
 const fetchFaqs = async (): Promise<FAQ[]> => {
-  // Example API call - replace with your actual Strapi endpoint
-  // const response = await fetch('/api/faqs');
-  // if (!response.ok) throw new Error('Failed to fetch FAQs');
-  // return response.json();
-
   // Fallback static data based on the PDF
   return [
-    { id: 1, q: "When was DCCI established?", a: "The Dayak Chamber of Commerce and Industry (DCCI) was formed and registered under the Societies Act, 1966 on 11th January 2003." },
-    { id: 2, q: "What is the Vision of DCCI?", a: "To enhance the participation of the ethnic Dayak community in achieving OPCDS 2030, particularly in addressing the challenges faced by the Bumiputera Commercial and Industrial Community (BCIC)." },
-    { id: 3, q: "What is the mission of DCCI?", a: "1. Creating self-reliant and sustainable Dayak entrepreneurs through programmes to develop Dayak Bumiputera and Industrial Community (DCIC). 2. Providing and enabling environment for the Dayaks to face the challenges of globalization. 3. Promoting effective participation of disadvantaged Dayaks in the knowledge-based economy. 4. Ensuring employment participation that reflects the ethnic composition of the Dayak minority groups." },
-    { id: 4, q: "How can I become a member of DCCI?", a: "1. Open to all Dayaks who are Malaysian citizens. 2. Has a registered firm/business/company. 3. Practices and operates a licensed profession registered anywhere in Malaysia. 4. Young entrepreneurs are encouraged to apply. Interested applicants may contact the DCCI Secretariat for further details and application procedures." },
-    { id: 5, q: "How can I contact DCCI?", a: "You can reach DCCI through the following contact channels: Office: 082 – 425 821, WhatsApp: 014 – 8088097, E-mail: dcci.secretariat@gmail.com. We are available during office hours to assist with any inquiries or bookings." },
-    { id: 6, q: "What do you offer?", a: "1. Seminar/Training Room – Suitable for workshops, seminars, training sessions and public talks. 2. Conference Meeting Room – Ideal for formal meetings, small conferences and corporate discussions. 3. Foyer Area available for banquet events; only the space is provided. These spaces are available for rent during DCCI’s operating hours, subject to availability and booking confirmations." },
-    { id: 7, q: "What are the operating hours of DCCI?", a: "DCCI is open weekdays (Monday to Friday) from 8.00 AM to 5.00 PM, subject to closure on Sarawak State and National Public Holidays." },
-    { id: 8, q: "Where is the location of DCCI?", a: "Dayak Chamber Tower, Jalan Ong Tiang Swee, 93200 Kuching, Sarawak." },
+    { 
+      id: 1, 
+      q: "When was DCCI established?", 
+      a: "The Dayak Chamber of Commerce and Industry (DCCI) was formed and registered under the Societies Act, 1966 on 11th January 2003.", 
+      keywords: ["when", "established", "founded", "started", "created", "formation", "date", "dcci", "dayak chamber", "chamber"]
+    },
+    { 
+      id: 2, 
+      q: "What is the Vision of DCCI?", 
+      a: "To enhance the participation of the ethnic Dayak community in achieving OPCDS 2030, particularly in addressing the challenges faced by the Bumiputera Commercial and Industrial Community (BCIC).", 
+      keywords: ["vision", "goal", "aim", "purpose", "mission", "objective", "dcci", "dayak chamber", "what is your vision"]
+    },
+    { 
+      id: 3, 
+      q: "What is the mission of DCCI?", 
+      a: "1. Creating self-reliant and sustainable Dayak entrepreneurs through programmes to develop Dayak Bumiputera and Industrial Community (DCIC). 2. Providing and enabling environment for the Dayaks to face the challenges of globalization. 3. Promoting effective participation of disadvantaged Dayaks in the knowledge-based economy. 4. Ensuring employment participation that reflects the ethnic composition of the Dayak minority groups.", 
+      keywords: ["mission", "goals", "objectives", "aims", "purpose", "vision", "what do you do", "dcci", "dayak chamber", "activities"]
+    },
+    { 
+      id: 4, 
+      q: "How can I become a member of DCCI?", 
+      a: "1. Open to all Dayaks who are Malaysian citizens. 2. Has a registered firm/business/company. 3. Practices and operates a licensed profession registered anywhere in Malaysia. 4. Young entrepreneurs are encouraged to apply. Interested applicants may contact the DCCI Secretariat for further details and application procedures.", 
+      keywords: ["member", "membership", "join", "become", "apply", "register", "how to join", "sign up", "application", "requirements", "eligibility", "dcci", "dayak chamber"]
+    },
+    { 
+      id: 5, 
+      q: "How can I contact DCCI?", 
+      a: "You can reach DCCI through the following contact channels: Office: 082 – 425 821, WhatsApp: 014 – 8088097, E-mail: dcci.secretariat@gmail.com. We are available during office hours to assist with any inquiries or bookings.", 
+      keywords: ["contact", "phone", "email", "whatsapp", "call", "reach", "get in touch", "office", "number", "address", "location", "dcci", "dayak chamber", "secretariat"]
+    },
+    { 
+      id: 6, 
+      q: "What do you offer?", 
+      a: "1. Seminar/Training Room – Suitable for workshops, seminars, training sessions and public talks. 2. Conference Meeting Room – Ideal for formal meetings, small conferences and corporate discussions. 3. Foyer Area available for banquet events; only the space is provided. These spaces are available for rent during DCCI’s operating hours, subject to availability and booking confirmations.", 
+      keywords: ["offer", "services", "facilities", "rooms", "space", "rent", "book", "event", "meeting", "conference", "seminar", "training", "banquet", "what do you have", "available", "dcci", "dayak chamber"]
+    },
+    { 
+      id: 7, 
+      q: "What are the operating hours of DCCI?", 
+      a: "DCCI is open weekdays (Monday to Friday) from 8.00 AM to 5.00 PM, subject to closure on Sarawak State and National Public Holidays.", 
+      keywords: ["hours", "operating", "open", "close", "time", "schedule", "business hours", "when are you open", "working hours", "dcci", "dayak chamber"]
+    },
+    { 
+      id: 8, 
+      q: "Where is the location of DCCI?", 
+      a: "Dayak Chamber Tower, Jalan Ong Tiang Swee, 93200 Kuching, Sarawak.", 
+      keywords: ["location", "where", "address", "find", "map", "directions", "tower", "jalan ong tiang swee", "kuching", "sarawak", "dcci", "dayak chamber"]
+    },
     // Add more FAQs as needed
   ];
 };
@@ -39,7 +72,7 @@ const fetchFaqs = async (): Promise<FAQ[]> => {
 export default function FaqWidget() {
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
-  const [messages, setMessages] = useState<Msg[]>([
+  const [messages, setMessages] = useState<{ sender: "user" | "bot"; text: string }[]>([
     { sender: "bot", text: "Hi there! Ask me anything about DCCI." },
   ]);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -58,42 +91,48 @@ export default function FaqWidget() {
     }
   }, [messages]);
 
-  // Function to find a matching FAQ using fuzzy search
+  // Function to find a matching FAQ using enhanced keyword search
   const findMatchingFaq = (userQuestion: string): FAQ | null => {
     if (!userQuestion.trim() || faqs.length === 0) return null;
 
     const lowerUserQuestion = userQuestion.toLowerCase();
+    // Remove common filler words to focus on keywords
+    const stopWords = ['the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for', 'of', 'by', 'with', 'is', 'are', 'was', 'were', 'be', 'been', 'being'];
+    const userKeywords = lowerUserQuestion.split(/\s+/).filter(word => word.length > 2 && !stopWords.includes(word));
 
-    // 1. Exact match in question
-    const exactMatch = faqs.find(faq => 
-      faq.q.toLowerCase().includes(lowerUserQuestion) || 
-      lowerUserQuestion.includes(faq.q.toLowerCase())
-    );
-    if (exactMatch) return exactMatch;
-
-    // 2. Fuzzy search: Find FAQs where any word from the user question appears in the FAQ question
-    const userWords = lowerUserQuestion.split(/\s+/).filter(word => word.length > 2); // Filter out short words like "a", "an", "the"
     let bestMatch: FAQ | null = null;
-    let maxMatches = 0;
+    let highestScore = 0;
 
     for (const faq of faqs) {
-      const faqQuestionLower = faq.q.toLowerCase();
-      let matchCount = 0;
+      let matchScore = 0;
 
-      for (const word of userWords) {
-        if (faqQuestionLower.includes(word)) {
-          matchCount++;
+      // Check if any user keyword matches a keyword in the FAQ
+      for (const keyword of faq.keywords) {
+        const keywordLower = keyword.toLowerCase();
+        // Increase score for exact word matches in the keywords list
+        if (userKeywords.some(userWord => userWord === keywordLower)) {
+          matchScore += 2;
+        }
+        // Increase score for partial matches (e.g., "contact" in "contact us")
+        else if (userKeywords.some(userWord => keywordLower.includes(userWord) || userWord.includes(keywordLower))) {
+          matchScore += 1;
         }
       }
 
-      if (matchCount > maxMatches) {
-        maxMatches = matchCount;
+      // Bonus points for matching the entire question closely
+      if (lowerUserQuestion.includes(faq.q.toLowerCase()) || faq.q.toLowerCase().includes(lowerUserQuestion)) {
+        matchScore += 3;
+      }
+
+      // Update best match if this one has a higher score
+      if (matchScore > highestScore) {
+        highestScore = matchScore;
         bestMatch = faq;
       }
     }
 
-    // Return best match if it has at least 2 word matches
-    return maxMatches >= 2 ? bestMatch : null;
+    // Only return a match if it meets a minimum threshold
+    return highestScore > 1 ? bestMatch : null;
   };
 
   const send = () => {

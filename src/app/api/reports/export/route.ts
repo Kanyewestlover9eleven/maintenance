@@ -5,7 +5,7 @@ import { PrismaClient, Prisma } from "@prisma/client";
 export const runtime = "nodejs";
 const prisma = new PrismaClient();
 
-// Helpers (copied from your aggregate route)
+// --- Reuse the logic from export-raw directly ---
 const toInt = (v: any) => (v === "" || v == null ? undefined : parseInt(String(v), 10));
 const parseDate = (s?: string | null) => {
   if (!s) return undefined;
@@ -13,44 +13,24 @@ const parseDate = (s?: string | null) => {
   return Number.isNaN(d.getTime()) ? undefined : d;
 };
 
-// Age band logic (copied from your aggregate route)
-async function getAgeBandData(where: Prisma.ContractorWhereInput) {
-  const rows = await prisma.contractor.findMany({ where, select: { age: true } });
-  const buckets: Record<string, number> = {
-    "<20": 0,
-    "20-29": 0,
-    "30-39": 0,
-    "40-49": 0,
-    "50-59": 0,
-    "60+": 0,
-    "Unknown": 0,
-  };
-  for (const r of rows) {
-    const a = r.age;
-    if (a == null) buckets["Unknown"]++;
-    else if (a < 20) buckets["<20"]++;
-    else if (a < 30) buckets["20-29"]++;
-    else if (a < 40) buckets["30-39"]++;
-    else if (a < 50) buckets["40-49"]++;
-    else if (a < 60) buckets["50-59"]++;
-    else buckets["60+"]++;
+// Helper to escape CSV fields
+const escapeCsvField = (value: any): string => {
+  if (value == null) return "";
+  const str = String(value);
+  // If the field contains a comma, newline, or double quote, enclose it in quotes
+  if (str.includes(",") || str.includes("\n") || str.includes('"')) {
+    // Escape double quotes by doubling them
+    return `"${str.replace(/"/g, '""')}"`;
   }
-  return Object.entries(buckets).map(([label, count]) => ({ label, count }));
-}
+  return str;
+};
 
-export async function GET(req: Request) {
-  const { searchParams } = new URL(req.url);
-
-  const groupBy = (searchParams.get("groupBy") || "region") as
-    | "region"
-    | "industryType"
-    | "gender"
-    | "status"
-    | "ageBand";
-
+// Reuse the member selection logic (copied from export-raw)
+async function fetchMembersForExport(searchParams: URLSearchParams) {
   const from = parseDate(searchParams.get("from"));
   const to = parseDate(searchParams.get("to"));
 
+  // optional filters (comma-separated lists)
   const status = searchParams.get("status")?.split(",").filter(Boolean);
   const gender = searchParams.get("gender")?.split(",").filter(Boolean);
   const region = searchParams.get("region")?.split(",").filter(Boolean);
@@ -75,43 +55,108 @@ export async function GET(req: Request) {
       : {}),
   };
 
+  // Fetch the full member data
+  const members = await prisma.contractor.findMany({
+    where,
+    select: {
+      id: true,
+      name: true,
+      gender: true,
+      age: true,
+      nationalId: true,
+      membershipDate: true,
+      companyRegNo: true,
+      businessAddress: true,
+      postalAddress: true,
+      email: true,
+      officePhone: true,
+      mobilePhone: true,
+      fax: true,
+      website: true,
+      companyLicense: true,
+      region: true,
+      coreBusiness: true,
+      industryType: true,
+      status: true,
+      createdAt: true,
+      updatedAt: true,
+    },
+  });
+
+  return members;
+}
+// --- End of reused logic ---
+
+export async function GET(req: Request) {
+  const { searchParams } = new URL(req.url);
+
   try {
-    let data;
+    // Call the logic directly instead of using fetch
+    const members = await fetchMembersForExport(searchParams);
 
-    if (groupBy === "ageBand") {
-      data = await getAgeBandData(where);
-    } else {
-      const gb = await prisma.contractor.groupBy({
-        by: [groupBy as any],
-        where,
-        _count: { _all: true },
-      });
+    // Define the CSV header
+    const headers = [
+      "ID",
+      "Name",
+      "Gender",
+      "Age",
+      "National ID",
+      "Membership Date",
+      "Company Registration No.",
+      "Business Address",
+      "Postal Address",
+      "Email",
+      "Office Phone",
+      "Mobile Phone",
+      "Fax",
+      "Website",
+      "Company License",
+      "Region",
+      "Core Business",
+      "Industry Type",
+      "Status",
+      "Created At",
+      "Updated At"
+    ];
 
-      data = gb.map((row) => ({
-        label: (row as any)[groupBy] ?? "Unknown",
-        count: (row as any)._count._all as number,
-      }));
-    }
-
-    // Generate CSV
+    // Generate CSV lines
     const lines = [
-      ["Label", "Count"],
-      ...data.map((r: any) => [String(r.label), String(r.count)]),
-    ]
-      .map((row) =>
-        row.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")
-      )
-      .join("\n");
+      headers.map(escapeCsvField).join(","),
+      ...members.map((member: any) => [
+        member.id,
+        member.name,
+        member.gender,
+        member.age,
+        member.nationalId,
+        member.membershipDate ? new Date(member.membershipDate).toLocaleDateString() : "",
+        member.companyRegNo,
+        member.businessAddress,
+        member.postalAddress,
+        member.email,
+        member.officePhone,
+        member.mobilePhone,
+        member.fax,
+        member.website,
+        member.companyLicense,
+        member.region,
+        member.coreBusiness,
+        member.industryType,
+        member.status,
+        member.createdAt ? new Date(member.createdAt).toLocaleString() : "",
+        member.updatedAt ? new Date(member.updatedAt).toLocaleString() : ""
+      ].map(escapeCsvField).join(","))
+    ];
 
-    return new NextResponse(lines, {
+    // Send the CSV file
+    return new NextResponse(lines.join("\n"), {
       status: 200,
       headers: {
         "Content-Type": "text/csv; charset=utf-8",
-        "Content-Disposition": `attachment; filename="report-${new Date().toISOString().slice(0, 10)}.csv"`,
+        "Content-Disposition": `attachment; filename="dcci-members-${new Date().toISOString().slice(0, 10)}.csv"`,
       },
     });
-  } catch (error) {
-    console.error("Export error:", error);
-    return new NextResponse("Failed to generate export", { status: 500 });
+  } catch (error: any) { // Use 'any' type for error
+     console.error("Export error:", error); // Log the full error for debugging
+     return new NextResponse(`Failed to generate export: ${error.message || 'Unknown error'}`, { status: 500 });
   }
 }

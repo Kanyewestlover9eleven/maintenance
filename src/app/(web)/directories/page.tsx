@@ -159,7 +159,7 @@ export default function DirectoriesPage() {
                     <h2 className="font-semibold text-lg break-words">{c.name || "—"}</h2>
                     <div className="mt-2 space-y-1">
                       <p className="text-gray-600">
-                        <span className="font-medium">Address:</span> {c.businessAddress || "—"}
+                        <span className="font-medium">Business:</span> {c.businessAddress || "—"}
                       </p>
                       <p className="text-gray-600">
                         <span className="font-medium">Office Phone:</span> {c.officePhone || "—"}

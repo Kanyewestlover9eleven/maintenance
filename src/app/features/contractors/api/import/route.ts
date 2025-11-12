@@ -27,7 +27,6 @@ const toStatus = (v: any): "ACTIVE" | "INACTIVE" | "DECEASED" | undefined => {
   return undefined;
 };
 
-
 const toInt = (v: any): number | undefined => {
   const s = toText(v);
   if (!s) return undefined;
@@ -40,7 +39,8 @@ const parseMaybeDate = (v: any): Date | undefined => {
   if (typeof v === "number") {
     // Excel serial date (1900 system)
     const epoch = new Date(Date.UTC(1899, 11, 30));
-    return new Date(epoch.getTime() + v * 86400000);
+    const date = new Date(epoch.getTime() + v * 86400000);
+    return isNaN(date.getTime()) ? undefined : date;
   }
   const d = new Date(v);
   return isNaN(d.getTime()) ? undefined : d;
@@ -57,11 +57,8 @@ const norm = (s: any) =>
 // Map header labels -> fields in your Prisma model
 const targets: Record<string, string[]> = {
   name: ["name", "companyname", "membername", "applicantname"],
-
   gender: ["gender", "sex"],
-
   age: ["age"],
-
   nationalId: [
     "id",
     "idno",
@@ -72,9 +69,7 @@ const targets: Record<string, string[]> = {
     "identitycard",
     "identificationno",
     "nationalid",
-    "icnumber",
   ],
-
   membershipDate: [
     "dateofmembership",
     "membershipdate",
@@ -83,27 +78,24 @@ const targets: Record<string, string[]> = {
     "memberfrom",
     "membernodateofmembership",
   ],
-
   companyRegNo: [
     "businessregistrationno",
     "companyregno",
     "businessregno",
     "registrationno",
   ],
-
   businessAddress: [
     "businessaddress",
     "registeredaddress",
     "addressbusiness",
+    "addressbusinesspostal", // Add the combined header
   ],
-
   postalAddress: [
     "postaladdress",
     "correspondenceaddress",
+    "addressbusinesspostal", // Add the combined header
   ],
-
   email: ["email", "emailaddress", "contactemail"],
-
   officePhone: [
     "contactnohomeoffice",
     "homeoffice",
@@ -112,7 +104,6 @@ const targets: Record<string, string[]> = {
     "telephone",
     "phone",
   ],
-
   mobilePhone: [
     "contactnohp",
     "hp",
@@ -120,11 +111,8 @@ const targets: Record<string, string[]> = {
     "mobilephone",
     "contacthp",
   ],
-
   fax: ["faxno", "fax", "contactfax"],
-
   website: ["officialwebsite", "website", "companywebsite"],
-
   companyLicense: [
     "companylicense",
     "companylicence",
@@ -132,17 +120,7 @@ const targets: Record<string, string[]> = {
     "licence",
     "license",
   ],
-
-  addressEmail: [
-    "addressemailaddress",
-    "addressbusinesspostalemailaddress",
-    "addressandemail",
-  ],
-
-  contactFax: ["contactfax", "phonefax", "telephonefax"],
-
   region: ["region", "area", "state", "division", "hometown", "district"],
-
   coreBusiness: [
     "corebusiness",
     "corebusinesscategory",
@@ -152,7 +130,6 @@ const targets: Record<string, string[]> = {
     "mainindustry",
     "subindustry",
   ],
-
   industryType: [
     "typeofindustry",
     "industrytype",
@@ -160,7 +137,6 @@ const targets: Record<string, string[]> = {
     "mainindustry",
     "subindustry",
   ],
-
   status: ["status", "memberstatus", "remarks", "note"],
 };
 
@@ -196,10 +172,81 @@ function buildColMap(header: any[]): Record<number, keyof typeof targets> {
   return map;
 }
 
+// NEW: Function to parse a single address cell that might contain both business and postal addresses
+function parseCombinedAddress(addressText: string): { business?: string; postal?: string } {
+  if (!addressText) return {};
+
+  // Normalize line breaks and split into lines
+  const lines = addressText.split(/\r?\n/).map(line => line.trim()).filter(line => line !== '');
+  
+  let businessLines: string[] = [];
+  let postalLines: string[] = [];
+  let currentSection: 'business' | 'postal' | null = null;
+
+  // Check if the text has explicit labels like "ADDRESS :" or "POSTAL ADDRESS :"
+  const hasExplicitLabels = lines.some(line => 
+    line.toLowerCase().includes('address') || 
+    line.toLowerCase().includes('postal')
+  );
+
+  if (hasExplicitLabels) {
+    // Parse based on explicit section headers
+    for (const line of lines) {
+      const lowerLine = line.toLowerCase();
+      
+      if (lowerLine.includes('address') && lowerLine.includes('business')) {
+        currentSection = 'business';
+        // Extract the actual address part after the label
+        const cleanLine = line.replace(/^[^\w]*(?:business\s*)?address\s*[:\-\s]*/i, '').trim();
+        if (cleanLine) businessLines.push(cleanLine);
+      } else if (lowerLine.includes('postal') && lowerLine.includes('address')) {
+        currentSection = 'postal';
+        // Extract the actual address part after the label
+        const cleanLine = line.replace(/^[^\w]*postal\s*address\s*[:\-\s]*/i, '').trim();
+        if (cleanLine) postalLines.push(cleanLine);
+      } else if (currentSection === 'business') {
+        businessLines.push(line);
+      } else if (currentSection === 'postal') {
+        postalLines.push(line);
+      } else {
+        // If no section is defined yet, assume it's business
+        businessLines.push(line);
+      }
+    }
+  } else {
+    // No explicit labels, try to infer
+    // Often the first part is business, second is postal, or they are separated by blank lines
+    let foundBlankLine = false;
+    
+    for (const line of lines) {
+      if (line === '') {
+        foundBlankLine = true;
+        continue;
+      }
+      
+      if (!foundBlankLine) {
+        businessLines.push(line);
+      } else {
+        postalLines.push(line);
+      }
+    }
+    
+    // If no blank line was found, assign all to business
+    if (postalLines.length === 0 && businessLines.length > 0) {
+      postalLines = [...businessLines];
+    }
+  }
+
+  return {
+    business: businessLines.length > 0 ? businessLines.join('\n') : undefined,
+    postal: postalLines.length > 0 ? postalLines.join('\n') : undefined
+  };
+}
+
 export async function POST(req: Request) {
   const body = await req.json();
 
-  // Accept: AoA directly OR { data: AoA } OR array of objects (fallback)
+  // Accept: AoA directly OR { data: array } OR array of objects (fallback)
   let rows: any = Array.isArray(body) ? body : body?.data;
   if (!Array.isArray(rows)) {
     return NextResponse.json(
@@ -231,16 +278,42 @@ export async function POST(req: Request) {
       for (const [colStr, field] of Object.entries(colMap)) {
         const col = Number(colStr);
         const val = row[col];
+        
         switch (field) {
           case "membershipDate":
             obj.membershipDate = parseMaybeDate(val);
             break;
-          case "age": // <-- now handled
+          case "age":
             obj.age = toInt(val);
-            break;          
+            break;
           case "status":
             obj.status = toStatus(val);
             break;
+          // Handle the combined address field
+          case "businessAddress":
+          case "postalAddress": {
+            const addressText = toText(val);
+            if (addressText) {
+              const parsedAddresses = parseCombinedAddress(addressText);
+              
+              // Only set if not already set by another field
+              if (field === "businessAddress" && !obj.businessAddress) {
+                obj.businessAddress = parsedAddresses.business;
+              }
+              if (field === "postalAddress" && !obj.postalAddress) {
+                obj.postalAddress = parsedAddresses.postal;
+              }
+              
+              // Fallback: if one wasn't parsed, use the other
+              if (!obj.businessAddress && obj.postalAddress) {
+                obj.businessAddress = obj.postalAddress;
+              }
+              if (!obj.postalAddress && obj.businessAddress) {
+                obj.postalAddress = obj.businessAddress;
+              }
+            }
+            break;
+          }
           default:
             obj[field] = toText(val);
         }
@@ -301,17 +374,31 @@ export async function POST(req: Request) {
       const obj = {
         name: toText(pick(nr, targets.name)),
         gender: toText(pick(nr, targets.gender)),
-        age: toInt(pick(nr, targets.age)), // <-- now handled
+        age: toInt(pick(nr, targets.age)),
         nationalId: toText(pick(nr, targets.nationalId)),
         membershipDate: parseMaybeDate(pick(nr, targets.membershipDate)),
         companyLicense: toText(pick(nr, targets.companyLicense)),
-        addressEmail: toText(pick(nr, targets.addressEmail)),
-        contactFax: toText(pick(nr, targets.contactFax)),
         region: toText(pick(nr, targets.region)),
         coreBusiness: toText(pick(nr, targets.coreBusiness)),
         industryType: toText(pick(nr, targets.industryType)),
         status: toStatus(pick(nr, targets.status)) ?? "ACTIVE",
       } as any;
+
+      // Handle combined address in object format
+      const addressText = pick(nr, ["addressbusinesspostal", "address", "businessaddress", "postaladdress"]);
+      if (addressText) {
+        const parsedAddresses = parseCombinedAddress(String(addressText));
+        obj.businessAddress = obj.businessAddress || parsedAddresses.business;
+        obj.postalAddress = obj.postalAddress || parsedAddresses.postal;
+        
+        // Ensure at least one is set
+        if (!obj.businessAddress && obj.postalAddress) {
+          obj.businessAddress = obj.postalAddress;
+        }
+        if (!obj.postalAddress && obj.businessAddress) {
+          obj.postalAddress = obj.businessAddress;
+        }
+      }
 
       if (!obj.name && !isAllEmpty(obj)) obj.name = "Unknown";
       return obj;

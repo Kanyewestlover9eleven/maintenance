@@ -1,7 +1,6 @@
 // src/app/api/registrations/[id]/pdf/route.ts
 import { NextResponse } from "next/server";
 import { PrismaClient } from "@prisma/client";
-import { arrayBuffer } from "stream/consumers";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -113,25 +112,63 @@ export async function GET(
   drawLine("Designation", s(reg.contactPersonDesignation));
   drawLine("Phone", s(reg.contactPersonPhone));
 
-  const pretty = (v: any) => {
-    try {
-      return JSON.stringify(v ?? null, null, 2);
-    } catch {
-      return "<unserializable>";
-    }
-  };
-
-  drawTitle("Directors");
-  wrap(pretty(reg.directors), 9);
-
+  // --- NEW: Format Licenses ---
   drawTitle("Licenses");
-  wrap(pretty(reg.licenses), 9);
+  const licenses = reg.licenses as any; // Type assertion might be needed depending on your Prisma schema
+  if (licenses && typeof licenses === 'object') {
+    const licenseLines = [];
+    if (licenses.cidb) {
+        let cidbLine = "CIDB";
+        if (licenses.cidbGrade) cidbLine += ` Grade: ${licenses.cidbGrade}`;
+        if (licenses.cidbSubHeads) cidbLine += ` Sub-Heads: ${licenses.cidbSubHeads}`;
+        licenseLines.push(cidbLine);
+    }
+    if (licenses.mof) licenseLines.push("Ministry of Finance (MOF)");
+    if (licenses.ePerolehan) licenseLines.push("e-Perolehan");
+    if (licenses.other) licenseLines.push(`Other: ${licenses.other}`);
 
+    if (licenseLines.length > 0) {
+        licenseLines.forEach(line => wrap(line, 10));
+    } else {
+        wrap("No licenses selected.", 10);
+    }
+  } else {
+    wrap("-", 10);
+  }
+  // --- END NEW: Format Licenses ---
+
+  // --- NEW: Format Other Registrations ---
   drawTitle("Other Registrations");
-  wrap(pretty(reg.otherRegistrations), 9);
+  const otherRegs = reg.otherRegistrations as any; // Type assertion might be needed
+  if (Array.isArray(otherRegs) && otherRegs.length > 0) {
+    otherRegs.forEach(item => {
+        // Assuming the format is like "RECEIPT:..."
+        if (typeof item === 'string') {
+            if (item.startsWith('RECEIPT:')) {
+                wrap(`Payment Receipt: ${item.substring(8)}`, 10); // Remove 'RECEIPT:' prefix
+            } else {
+                wrap(item, 10); // Fallback for other types of entries
+            }
+        } else {
+            wrap(String(item), 10); // Fallback if item is not a string
+        }
+    });
+  } else {
+    wrap("-", 10);
+  }
+  // --- END NEW: Format Other Registrations ---
+
+  // Directors - keep original JSON format as it might be complex
+  drawTitle("Directors");
+  try {
+    const directorsText = reg.directors ? JSON.stringify(reg.directors, null, 2) : "<empty>";
+    wrap(directorsText, 9);
+  } catch {
+    wrap("<unserializable>", 9);
+  }
 
   // Full form on a new page, if present
-  const full = (reg.licenses as any)?.__fullForm;
+  const full = (reg.licenses as any)?.__fullForm; // Access full form from licenses object
   if (full) {
     page = pdfDoc.addPage(A4);
     y = A4[1] - margin;
@@ -225,8 +262,29 @@ export async function GET(
     wrap(`Agreed: ${full.declarationAgreed ? "Yes" : "No"}`, 10);
   }
 
+  // --- NEW: Signature Section ---
+  y -= 40; // Add some space before the signature section
+  drawTitle("APPROVAL");
+
+  // Ensure there's enough space for the signature lines (at least 2 lines + margin)
+  ensurePage(lineH * 2 + margin);
+
+  // Define Y positions for the signatures
+  const signatureY1 = y; // President
+  const signatureY2 = y - lineH; // Secretary General
+
+  // Draw signature lines and labels
+  page.drawLine({ start: { x: margin, y: signatureY1 - 5 }, end: { x: A4[0] / 2 - margin, y: signatureY1 - 5 }, thickness: 1 });
+  page.drawText("President", { x: margin, y: signatureY1 - 15, size: 10, font: font });
+
+  page.drawLine({ start: { x: A4[0] / 2 + margin, y: signatureY1 - 5 }, end: { x: A4[0] - margin, y: signatureY1 - 5 }, thickness: 1 });
+  page.drawText("Secretary General", { x: A4[0] / 2 + margin, y: signatureY1 - 15, size: 10, font: font });
+
+  // Move Y position down below the signatures
+  y = signatureY2 - lineH * 2;
+  // --- END NEW: Signature Section ---
+
   const bytes = await pdfDoc.save(); // Uint8Array
-  
   const arrayBuffer = bytes.slice().buffer;
 
   return new NextResponse(arrayBuffer, {
