@@ -395,7 +395,9 @@ export default function ReportsFeaturePage() {
                     cx="50%"
                     cy="50%"
                     outerRadius={100}
-                    label={({ label, percent }) => `${label} (${pct(percent ?? 0)})`}
+                    // --- CORRECTED LABEL FUNCTION ---
+                    label={(entry) => `${entry.label} (${pct(entry.percent ?? 0)})`}
+                    // --- END CORRECTED LABEL FUNCTION ---
                   >
                     {agg.map((_, i) => (
                       <Cell key={`cell-${i}`} fill={COLORS[i % COLORS.length]} />
