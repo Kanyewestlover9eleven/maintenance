@@ -58,5 +58,35 @@ export async function POST(req: Request) {
     },
   });
 
+  // Trigger n8n workflow for application submission
+  // In your POST function, after creating the registration
+try {
+  const n8nPayload = {
+    id: reg.id,
+    status: "PENDING", // This will route to the PENDING case in the switch
+    companyName: reg.companyName,
+    email: reg.email,
+    contactPersonName: reg.contactPersonName,
+    registeredAddress: reg.registeredAddress,
+    correspondenceAddress: reg.correspondenceAddress,
+    phone: reg.phone,
+    applicationDate: reg.createdAt.toISOString(),
+    otherRegistrations: reg.otherRegistrations,
+    licenses: reg.licenses
+  };
+
+  await fetch(`${process.env.N8N_WEBHOOK_URL}`, {
+    method: 'POST',
+    headers: { 
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${process.env.N8N_SHARED_SECRET}` // This matches your secret
+    },
+    body: JSON.stringify(n8nPayload),
+  });
+} catch (error) {
+  console.error('Failed to trigger n8n workflow for application submission:', error);
+  // Don't fail the registration if email notification fails
+}
+
   return NextResponse.json({ data: reg }, { status: 201 });
 }

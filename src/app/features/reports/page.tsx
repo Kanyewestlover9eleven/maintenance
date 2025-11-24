@@ -169,7 +169,7 @@ export default function ReportsFeaturePage() {
           <Button
             variant="contained"
             size="small"
-            onClick={() => window.open(`/api/reports/export-raw?${qs}`, "_blank")}
+            onClick={() => window.open(`/api/reports/export?${qs}`, "_blank")}
             sx={{
               textTransform: "none",
               bgcolor: "success.main",

@@ -39,5 +39,36 @@ export async function PATCH(req: Request, { params }: { params: Params }) {
     data: { status: status ?? undefined },
   });
 
+  // Trigger n8n workflow if status changed to REJECTED
+  // In your PATCH function, after updating the registration to REJECTED
+if (status === "REJECTED") {
+  try {
+    const n8nPayload = {
+      id: row.id,
+      status: "REJECTED", // This will route to the REJECTED case in the switch
+      companyName: row.companyName,
+      email: row.email,
+      contactPersonName: row.contactPersonName,
+      registeredAddress: row.registeredAddress,
+      rejectionDate: new Date().toISOString(),
+      rejectionReason: body.reason || "Application did not meet membership requirements",
+      otherRegistrations: row.otherRegistrations,
+      licenses: row.licenses
+    };
+
+    await fetch(`${process.env.N8N_WEBHOOK_URL}`, {
+      method: 'POST',
+      headers: { 
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${process.env.N8N_SHARED_SECRET}` // This matches your secret
+      },
+      body: JSON.stringify(n8nPayload),
+    });
+  } catch (error) {
+    console.error('Failed to trigger n8n workflow for application rejection:', error);
+    // Don't fail the rejection if email notification fails
+  }
+}
+
   return NextResponse.json({ data: row });
 }

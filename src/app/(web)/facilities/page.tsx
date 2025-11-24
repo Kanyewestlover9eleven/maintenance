@@ -9,62 +9,149 @@ type Facility = {
   slug: string;
   name: string;
   description: string | null;
-  photos: string[]; // Changed from 'photo' to 'photos' - an array of image URLs
+  photos: string[];
   ctaLabel: string;
   ctaUrl: string;
 };
 
+// Image Preview Modal Component (same as in Media page)
+function ImagePreviewModal({ 
+  images, 
+  initialIndex, 
+  onClose 
+}: { 
+  images: string[]; 
+  initialIndex: number; 
+  onClose: () => void 
+}) {
+  const [currentIndex, setCurrentIndex] = useState(initialIndex);
+
+  const nextImage = () => {
+    setCurrentIndex((prev) => (prev + 1) % images.length);
+  };
+
+  const prevImage = () => {
+    setCurrentIndex((prev) => (prev - 1 + images.length) % images.length);
+  };
+
+  // Handle keyboard navigation
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+      if (e.key === 'ArrowRight') nextImage();
+      if (e.key === 'ArrowLeft') prevImage();
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
+
+  return (
+    <div 
+      className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 p-4"
+      onClick={onClose}
+    >
+      <div 
+        className="relative max-w-6xl max-h-[90vh]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <button
+          onClick={onClose}
+          className="absolute top-4 right-4 bg-black bg-opacity-50 text-white rounded-full p-2 z-10 hover:bg-opacity-75"
+          aria-label="Close preview"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+
+        <button
+          onClick={prevImage}
+          className="absolute left-4 top-1/2 transform -translate-y-1/2 bg-black bg-opacity-50 text-white rounded-full p-2 z-10 hover:bg-opacity-75"
+          aria-label="Previous image"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+          </svg>
+        </button>
+
+        <button
+          onClick={nextImage}
+          className="absolute right-4 top-1/2 transform -translate-y-1/2 bg-black bg-opacity-50 text-white rounded-full p-2 z-10 hover:bg-opacity-75"
+          aria-label="Next image"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
+
+        <img
+          src={images[currentIndex]}
+          alt={`Preview ${currentIndex + 1}`}
+          className="max-h-[80vh] max-w-[90vw] object-contain"
+        />
+
+        <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 bg-black bg-opacity-50 text-white px-3 py-1 rounded-full text-sm">
+          {currentIndex + 1} / {images.length}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // Sub-component for the image slider within each facility card
-function ImageSlider({ photos }: { photos: string[] }) {
+// Sub-component for the image slider within each facility card
+function ImageSlider({ 
+  photos,
+  onImageClick 
+}: { 
+  photos: string[];
+  onImageClick?: (index: number) => void;
+}) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Function to go to the next image
   const nextImage = () => {
     setCurrentIndex((prevIndex) => (prevIndex + 1) % photos.length);
   };
 
-  // Function to go to a specific image
   const goToImage = (index: number) => {
     setCurrentIndex(index);
-    // Optionally, reset the auto-advance timer when manually selected
     if (intervalRef.current) {
       clearInterval(intervalRef.current);
     }
-    intervalRef.current = setInterval(nextImage, 5000); // Restart timer
+    intervalRef.current = setInterval(nextImage, 5000);
   };
 
-  // Set up the auto-advance interval
   useEffect(() => {
-    intervalRef.current = setInterval(nextImage, 5000); // Change image every 5 seconds
+    intervalRef.current = setInterval(nextImage, 5000);
     return () => {
       if (intervalRef.current) {
         clearInterval(intervalRef.current);
       }
     };
-  }, [photos.length]); // Re-initialize interval if the number of images changes
+  }, [photos.length]);
 
-  // Stop auto-advance when the slider is hovered
   const handleMouseEnter = () => {
     if (intervalRef.current) {
       clearInterval(intervalRef.current);
     }
   };
 
-  // Resume auto-advance when the mouse leaves
   const handleMouseLeave = () => {
     intervalRef.current = setInterval(nextImage, 5000);
   };
 
   if (photos.length === 0) {
-    return <div className="h-48 bg-gray-200 flex items-center justify-center">No Image</div>; // Placeholder if no photos
+    return <div className="h-48 bg-gray-200 flex items-center justify-center">No Image</div>;
   }
 
   return (
     <div 
-      className="h-48 overflow-hidden relative group"
+      className="h-48 overflow-hidden relative group cursor-pointer"
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
+      onClick={() => onImageClick?.(currentIndex)}
     >
       {photos.map((photo, index) => (
         <img
@@ -73,16 +160,18 @@ function ImageSlider({ photos }: { photos: string[] }) {
           alt={`Facility ${index + 1}`}
           className={`w-full h-full object-cover transition-opacity duration-500 ${
             index === currentIndex ? "opacity-100" : "opacity-0 absolute inset-0"
-          } ${index === currentIndex ? "" : "hidden"}`} // Ensure only one image is visible at a time
+          } ${index === currentIndex ? "" : "hidden"}`}
         />
       ))}
-      {/* Optional: Indicators/Dots */}
       {photos.length > 1 && (
         <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2 flex space-x-1">
           {photos.map((_, idx) => (
             <button
               key={idx}
-              onClick={() => goToImage(idx)}
+              onClick={(e) => {
+                e.stopPropagation();
+                goToImage(idx);
+              }}
               className={`w-2 h-2 rounded-full ${
                 idx === currentIndex ? "bg-white" : "bg-gray-400"
               }`}
@@ -91,12 +180,14 @@ function ImageSlider({ photos }: { photos: string[] }) {
           ))}
         </div>
       )}
+      {/* Magnifying glass icon removed - no longer displayed on hover */}
     </div>
   );
 }
 
-
 function FacilitiesPageInner() {
+  const [preview, setPreview] = useState<{ images: string[]; index: number } | null>(null);
+  
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ["strapi-facilities"],
     queryFn: async () => {
@@ -105,6 +196,10 @@ function FacilitiesPageInner() {
       return (await res.json()) as Facility[];
     },
   });
+
+  const openPreview = (images: string[], index: number) => {
+    setPreview({ images, index });
+  };
 
   if (isLoading) {
     return (
@@ -149,8 +244,11 @@ function FacilitiesPageInner() {
             key={facility.id}
             className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition-all duration-300 hover:shadow-lg hover:-translate-y-1"
           >
-            {/* Use the ImageSlider component instead of a single img tag */}
-            <ImageSlider photos={facility.photos} />
+            {/* Use the ImageSlider component with click handler */}
+            <ImageSlider 
+              photos={facility.photos} 
+              onImageClick={(index) => openPreview(facility.photos, index)} 
+            />
             <div className="p-6">
               <h2 className="text-xl font-semibold mb-3">{facility.name}</h2>
               {facility.description && (
@@ -171,6 +269,15 @@ function FacilitiesPageInner() {
           </div>
         ))}
       </div>
+
+      {/* Preview Modal */}
+      {preview && (
+        <ImagePreviewModal
+          images={preview.images}
+          initialIndex={preview.index}
+          onClose={() => setPreview(null)}
+        />
+      )}
     </div>
   );
 }

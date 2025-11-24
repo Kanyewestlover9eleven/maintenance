@@ -1,11 +1,11 @@
 // src/app/api/reports/export/route.ts
 import { NextResponse } from "next/server";
 import { PrismaClient, Prisma } from "@prisma/client";
+import ExcelJS from "exceljs";
 
 export const runtime = "nodejs";
 const prisma = new PrismaClient();
 
-// --- Reuse the logic from export-raw directly ---
 const toInt = (v: any) => (v === "" || v == null ? undefined : parseInt(String(v), 10));
 const parseDate = (s?: string | null) => {
   if (!s) return undefined;
@@ -13,24 +13,10 @@ const parseDate = (s?: string | null) => {
   return Number.isNaN(d.getTime()) ? undefined : d;
 };
 
-// Helper to escape CSV fields
-const escapeCsvField = (value: any): string => {
-  if (value == null) return "";
-  const str = String(value);
-  // If the field contains a comma, newline, or double quote, enclose it in quotes
-  if (str.includes(",") || str.includes("\n") || str.includes('"')) {
-    // Escape double quotes by doubling them
-    return `"${str.replace(/"/g, '""')}"`;
-  }
-  return str;
-};
-
-// Reuse the member selection logic (copied from export-raw)
 async function fetchMembersForExport(searchParams: URLSearchParams) {
   const from = parseDate(searchParams.get("from"));
   const to = parseDate(searchParams.get("to"));
 
-  // optional filters (comma-separated lists)
   const status = searchParams.get("status")?.split(",").filter(Boolean);
   const gender = searchParams.get("gender")?.split(",").filter(Boolean);
   const region = searchParams.get("region")?.split(",").filter(Boolean);
@@ -55,7 +41,6 @@ async function fetchMembersForExport(searchParams: URLSearchParams) {
       : {}),
   };
 
-  // Fetch the full member data
   const members = await prisma.contractor.findMany({
     where,
     select: {
@@ -85,78 +70,273 @@ async function fetchMembersForExport(searchParams: URLSearchParams) {
 
   return members;
 }
-// --- End of reused logic ---
+
+function calculateSummary(members: any[]) {
+  const total = members.length;
+  const active = members.filter((m) => m.status === "ACTIVE").length;
+  const inactive = members.filter((m) => m.status === "INACTIVE").length;
+  const deceased = members.filter((m) => m.status === "DECEASED").length;
+  const avgAge = members.reduce((sum, m) => sum + (m.age || 0), 0) / total;
+
+  // Group by region
+  const regionCounts: Record<string, number> = {};
+  members.forEach((m) => {
+    regionCounts[m.region] = (regionCounts[m.region] || 0) + 1;
+  });
+  const topRegion = Object.entries(regionCounts).reduce(
+    (a, b) => (b[1] > a[1] ? b : a),
+    ["", 0]
+  )[0];
+
+  // Group by industry
+  const industryCounts: Record<string, number> = {};
+  members.forEach((m) => {
+    industryCounts[m.industryType] = (industryCounts[m.industryType] || 0) + 1;
+  });
+  const topIndustry = Object.entries(industryCounts).reduce(
+    (a, b) => (b[1] > a[1] ? b : a),
+    ["", 0]
+  )[0];
+
+  return {
+    total,
+    active,
+    inactive,
+    deceased,
+    avgAge: avgAge.toFixed(1),
+    topRegion,
+    topIndustry,
+    regionCounts,
+    industryCounts,
+  };
+}
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
 
   try {
-    // Call the logic directly instead of using fetch
     const members = await fetchMembersForExport(searchParams);
+    const summary = calculateSummary(members);
 
-    // Define the CSV header
-    const headers = [
-      "ID",
-      "Name",
-      "Gender",
-      "Age",
-      "National ID",
-      "Membership Date",
-      "Company Registration No.",
-      "Business Address",
-      "Postal Address",
-      "Email",
-      "Office Phone",
-      "Mobile Phone",
-      "Fax",
-      "Website",
-      "Company License",
-      "Region",
-      "Core Business",
-      "Industry Type",
-      "Status",
-      "Created At",
-      "Updated At"
+    const workbook = new ExcelJS.Workbook();
+    
+    // --- FIX: Proper way to set document properties ---
+    Object.assign(workbook.properties, {
+      title: "DCCI Membership Report",
+      subject: "Membership Analytics",
+      creator: "DCCI Admin System",
+      created: new Date(),
+      modified: new Date(),
+    });
+    // --- END FIX ---
+
+    // Set column widths for layout
+    const summarySheet = workbook.addWorksheet("Summary");
+    summarySheet.columns = [
+      { width: 35 }, // A
+      { width: 25 }, // B
+      { width: 35 }, // C
+      { width: 25 }, // D
+      { width: 35 }, // E
+      { width: 25 }, // F
     ];
 
-    // Generate CSV lines
-    const lines = [
-      headers.map(escapeCsvField).join(","),
-      ...members.map((member: any) => [
-        member.id,
-        member.name,
-        member.gender,
-        member.age,
-        member.nationalId,
-        member.membershipDate ? new Date(member.membershipDate).toLocaleDateString() : "",
-        member.companyRegNo,
-        member.businessAddress,
-        member.postalAddress,
-        member.email,
-        member.officePhone,
-        member.mobilePhone,
-        member.fax,
-        member.website,
-        member.companyLicense,
-        member.region,
-        member.coreBusiness,
-        member.industryType,
-        member.status,
-        member.createdAt ? new Date(member.createdAt).toLocaleString() : "",
-        member.updatedAt ? new Date(member.updatedAt).toLocaleString() : ""
-      ].map(escapeCsvField).join(","))
+    // Title Row (merged)
+    summarySheet.mergeCells("A1:F1");
+    const titleCell = summarySheet.getCell("A1");
+    titleCell.value = "DCCI Membership Report";
+    titleCell.font = { size: 24, bold: true, color: { argb: "FF000080" } }; // Dark blue
+    titleCell.alignment = { horizontal: "center", vertical: "middle" };
+    titleCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE6F2FF" } }; // Light blue
+    titleCell.border = { bottom: { style: "thin" } };
+
+    // Subtitle row
+    summarySheet.mergeCells("A2:F2");
+    const subtitleCell = summarySheet.getCell("A2");
+    subtitleCell.value = `Generated on ${new Date().toLocaleString()} | Filtered from ${searchParams.get("from") || "All"} to ${searchParams.get("to") || "All"}`;
+    subtitleCell.font = { size: 10, italic: true };
+    subtitleCell.alignment = { horizontal: "center" };
+
+    // Filters row
+    summarySheet.mergeCells("A3:F3");
+    const filtersCell = summarySheet.getCell("A3");
+    filtersCell.value = `Filters Applied: Status=${searchParams.get("status") || "None"}, Region=${searchParams.get("region") || "None"}, Industry=${searchParams.get("industryType") || "None"}`;
+    filtersCell.font = { size: 10, bold: true, color: { argb: "FF000000" } };
+    filtersCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFE0B2" } }; // Light orange
+    filtersCell.alignment = { wrapText: true };
+
+    // Add KPI Grid (2x3 layout) - Properly labeled
+    // Row 5: Headers
+    summarySheet.getCell("A5").value = "Metric";
+    summarySheet.getCell("B5").value = "Value";
+    summarySheet.getCell("C5").value = "Metric";
+    summarySheet.getCell("D5").value = "Value";
+    summarySheet.getCell("E5").value = "Metric";
+    summarySheet.getCell("F5").value = "Value";
+
+    // Style headers
+    for (let col of ["A5", "B5", "C5", "D5", "E5", "F5"]) {
+      const cell = summarySheet.getCell(col);
+      cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
+      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0070C0" } }; // Blue header
+      cell.border = { top: { style: "thin" }, bottom: { style: "thin" }, left: { style: "thin" }, right: { style: "thin" } };
+      cell.alignment = { horizontal: "center" };
+    }
+
+    // Row 6: Data
+    summarySheet.getCell("A6").value = "Total Members";
+    summarySheet.getCell("B6").value = summary.total;
+    summarySheet.getCell("C6").value = "Active Members";
+    summarySheet.getCell("D6").value = summary.active;
+    summarySheet.getCell("E6").value = "Average Age";
+    summarySheet.getCell("F6").value = summary.avgAge;
+
+    summarySheet.getCell("A7").value = "Inactive Members";
+    summarySheet.getCell("B7").value = summary.inactive;
+    summarySheet.getCell("C7").value = "Deceased Members";
+    summarySheet.getCell("D7").value = summary.deceased;
+    summarySheet.getCell("E7").value = "Top Region";
+    summarySheet.getCell("F7").value = summary.topRegion;
+
+    summarySheet.getCell("A8").value = "Top Industry";
+    summarySheet.getCell("B8").value = summary.topIndustry;
+
+    // Style data cells
+    for (let row = 6; row <= 8; row++) {
+      for (let col of ["A", "B", "C", "D", "E", "F"]) {
+        const cell = summarySheet.getCell(`${col}${row}`);
+        if (cell.value !== undefined) {
+          cell.font = { size: 12 };
+          cell.alignment = { horizontal: "center" };
+          cell.border = { top: { style: "thin" }, bottom: { style: "thin" }, left: { style: "thin" }, right: { style: "thin" } };
+          if (col === "B" || col === "D" || col === "F") {
+            cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF2F2F2" } }; // Light gray for values
+          }
+        }
+      }
+    }
+
+    // Add Top Regions Table
+    const regionData = Object.entries(summary.regionCounts)
+      .sort(([, a], [, b]) => b - a)
+      .slice(0, 10); // Top 10 regions
+
+    if (regionData.length > 0) {
+      const regionStartRow = 10;
+      summarySheet.mergeCells(`A${regionStartRow}:F${regionStartRow}`);
+      const regionTitleCell = summarySheet.getCell(`A${regionStartRow}`);
+      regionTitleCell.value = "Top 10 Regions by Member Count";
+      regionTitleCell.font = { bold: true, size: 14 };
+      regionTitleCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFD9E1F2" } }; // Light blue
+      regionTitleCell.border = { bottom: { style: "thin" } };
+
+      summarySheet.getCell(`A${regionStartRow + 1}`).value = "Region";
+      summarySheet.getCell(`B${regionStartRow + 1}`).value = "Count";
+      summarySheet.getCell(`A${regionStartRow + 1}`).font = { bold: true };
+      summarySheet.getCell(`B${regionStartRow + 1}`).font = { bold: true };
+
+      regionData.forEach((d, i) => {
+        const row = regionStartRow + 2 + i;
+        summarySheet.getCell(`A${row}`).value = d[0];
+        summarySheet.getCell(`B${row}`).value = d[1];
+        summarySheet.getCell(`A${row}`).border = { top: { style: "thin" }, bottom: { style: "thin" }, left: { style: "thin" }, right: { style: "thin" } };
+        summarySheet.getCell(`B${row}`).border = { top: { style: "thin" }, bottom: { style: "thin" }, left: { style: "thin" }, right: { style: "thin" } };
+      });
+    }
+
+    // Add Top Industries Table
+    const industryData = Object.entries(summary.industryCounts)
+      .sort(([, a], [, b]) => b - a)
+      .slice(0, 10); // Top 10 industries
+
+    if (industryData.length > 0) {
+      const industryStartRow = regionData.length > 0 ? 10 + 2 + regionData.length + 2 : 10;
+      summarySheet.mergeCells(`A${industryStartRow}:F${industryStartRow}`);
+      const industryTitleCell = summarySheet.getCell(`A${industryStartRow}`);
+      industryTitleCell.value = "Top 10 Industries by Member Count";
+      industryTitleCell.font = { bold: true, size: 14 };
+      industryTitleCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFD9E1F2" } }; // Light blue
+      industryTitleCell.border = { bottom: { style: "thin" } };
+
+      summarySheet.getCell(`A${industryStartRow + 1}`).value = "Industry";
+      summarySheet.getCell(`B${industryStartRow + 1}`).value = "Count";
+      summarySheet.getCell(`A${industryStartRow + 1}`).font = { bold: true };
+      summarySheet.getCell(`B${industryStartRow + 1}`).font = { bold: true };
+
+      industryData.forEach((d, i) => {
+        const row = industryStartRow + 2 + i;
+        summarySheet.getCell(`A${row}`).value = d[0];
+        summarySheet.getCell(`B${row}`).value = d[1];
+        summarySheet.getCell(`A${row}`).border = { top: { style: "thin" }, bottom: { style: "thin" }, left: { style: "thin" }, right: { style: "thin" } };
+        summarySheet.getCell(`B${row}`).border = { top: { style: "thin" }, bottom: { style: "thin" }, left: { style: "thin" }, right: { style: "thin" } };
+      });
+    }
+
+    // Add separator before data sheet
+    const separatorRow = Math.max(
+      10 + 2 + regionData.length + 2,
+      10 + 2 + industryData.length + 2,
+      12 // minimum
+    );
+    summarySheet.mergeCells(`A${separatorRow}:F${separatorRow}`);
+    const separatorCell = summarySheet.getCell(`A${separatorRow}`);
+    separatorCell.value = "--- DATA SHEET BELOW ---";
+    separatorCell.font = { bold: true, italic: true, color: { argb: "FF808080" } };
+    separatorCell.alignment = { horizontal: "center" };
+    separatorCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF2F2F2" } };
+    separatorCell.border = { top: { style: "thin" }, bottom: { style: "thin" } };
+
+    // --- SHEET 2: DATA ---
+    const dataSheet = workbook.addWorksheet("Member Data");
+
+    dataSheet.columns = [
+      { header: "ID", key: "id", width: 10 },
+      { header: "Name", key: "name", width: 25 },
+      { header: "Gender", key: "gender", width: 12 },
+      { header: "Age", key: "age", width: 8 },
+      { header: "National ID", key: "nationalId", width: 20 },
+      { header: "Membership Date", key: "membershipDate", width: 18 },
+      { header: "Company Reg No.", key: "companyRegNo", width: 20 },
+      { header: "Business Address", key: "businessAddress", width: 35 },
+      { header: "Postal Address", key: "postalAddress", width: 35 },
+      { header: "Email", key: "email", width: 25 },
+      { header: "Office Phone", key: "officePhone", width: 18 },
+      { header: "Mobile Phone", key: "mobilePhone", width: 18 },
+      { header: "Fax", key: "fax", width: 15 },
+      { header: "Website", key: "website", width: 25 },
+      { header: "Company License", key: "companyLicense", width: 20 },
+      { header: "Region", key: "region", width: 15 },
+      { header: "Core Business", key: "coreBusiness", width: 30 },
+      { header: "Industry Type", key: "industryType", width: 20 },
+      { header: "Status", key: "status", width: 12 },
+      { header: "Created At", key: "createdAt", width: 20 },
+      { header: "Updated At", key: "updatedAt", width: 20 },
     ];
 
-    // Send the CSV file
-    return new NextResponse(lines.join("\n"), {
+    dataSheet.addRows(
+      members.map((m) => ({
+        ...m,
+        membershipDate: m.membershipDate ? new Date(m.membershipDate).toLocaleDateString() : "",
+        createdAt: m.createdAt ? new Date(m.createdAt).toLocaleString() : "",
+        updatedAt: m.updatedAt ? new Date(m.updatedAt).toLocaleString() : "",
+      }))
+    );
+
+    dataSheet.autoFilter = { from: 'A1', to: `U${dataSheet.rowCount}` };
+    dataSheet.views = [{ state: 'frozen', ySplit: 1 }];
+
+    // Write to buffer
+    const buffer = await workbook.xlsx.writeBuffer();
+
+    return new NextResponse(buffer, {
       status: 200,
       headers: {
-        "Content-Type": "text/csv; charset=utf-8",
-        "Content-Disposition": `attachment; filename="dcci-members-${new Date().toISOString().slice(0, 10)}.csv"`,
+        "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "Content-Disposition": `attachment; filename="dcci-members-report-${new Date().toISOString().slice(0, 10)}.xlsx"`,
       },
     });
-  } catch (error: any) { // Use 'any' type for error
-     console.error("Export error:", error); // Log the full error for debugging
-     return new NextResponse(`Failed to generate export: ${error.message || 'Unknown error'}`, { status: 500 });
+  } catch (error: any) {
+    console.error("Export error:", error);
+    return new NextResponse(`Failed to generate export: ${error.message || 'Unknown error'}`, { status: 500 });
   }
 }
