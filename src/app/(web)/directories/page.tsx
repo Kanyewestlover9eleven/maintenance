@@ -1,14 +1,38 @@
+// src/app/(web)/directories/page.tsx
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
 
-// ✅ Updated Contractor type
-type Contractor = {
+// Use your exact Contractor type from type.ts
+export type MemberStatus = "ACTIVE" | "INACTIVE" | "DECEASED";
+
+export type Contractor = {
   id: number;
   name: string | null;
-  businessAddress: string | null;
-  officePhone: string | null;
-  email: string | null; // ✅ Add this line
+  gender: string | null;
+  age: number | null;
+  nationalId: string | null;
+  membershipDate: string | null;
+
+  // Fields we need for display
+  companyRegNo: string | null; // → "Company"
+  businessAddress: string | null; // → "Company Address"
+  postalAddress: string | null; // Fallback for address if businessAddress is empty
+  email: string | null; // → "Email"
+  officePhone: string | null; // → "Contact Office"
+  fax: string | null; // → "Fax"
+  region: string | null; // → "Region"
+  coreBusiness: string | null; // → "Core Business"
+
+  // Other fields (we won't display them but keep for compatibility)
+  mobilePhone: string | null;
+  website: string | null;
+  companyLicense: string | null;
+  addressEmail: string | null;
+  contactFax: string | null;
+  industryType: string | null;
+  status: MemberStatus | null;
+  createdAt: string;
 };
 
 type StaffMember = {
@@ -72,26 +96,45 @@ export default function DirectoriesPage() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
 
-  // ✅ Fetch and map ONLY the fields you need
+  // Fetch contractor data
   useEffect(() => {
-  fetch("/api/contractors")
-    .then(r => {
-      if (!r.ok) throw new Error("Failed to load contractors");
-      return r.json();
-    })
-    .then((data: any[]) => {
-      setContractors(
-        data.map(c => ({
+    fetch("/api/contractors")
+      .then(r => {
+        if (!r.ok) throw new Error("Failed to load contractors");
+        return r.json();
+      })
+      .then((data: any[]) => {
+        // Map the API response to our Contractor type
+        const mappedContractors = data.map(c => ({
           id: c.id,
-          name: c.name,
-          businessAddress: c.businessAddress || c.addressEmail || null,
-          officePhone: c.officePhone || c.contactFax || null,
-          email: c.email || null, // ✅ Add this line
-        }))
-      );
-    })
-    .catch(console.error);
-}, []);
+          name: c.name || null,
+          // Map the fields based on the Excel data structure
+          companyRegNo: c.companyRegNo || c.orgName || null, // Use companyRegNo or orgName as "Company"
+          businessAddress: c.businessAddress || c.address || c.postalAddress || c.addressEmail || null, // Prioritize businessAddress, then address, then postalAddress, then addressEmail
+          postalAddress: c.postalAddress || c.businessAddress || c.address || c.addressEmail || null, // Ensure postalAddress is present
+          email: c.email || null,
+          officePhone: c.officePhone || c.contactOffice || c.contactFax || null, // Use officePhone first, fallback to contactOffice or contactFax
+          fax: c.fax || null,
+          region: c.region || null,
+          coreBusiness: c.coreBusiness || null,
+          // Keep other fields for compatibility
+          gender: c.gender || null,
+          age: c.age || null,
+          nationalId: c.nationalId || null,
+          membershipDate: c.membershipDate || null,
+          mobilePhone: c.mobilePhone || null,
+          website: c.website || null,
+          companyLicense: c.companyLicense || null,
+          addressEmail: c.addressEmail || null,
+          contactFax: c.contactFax || null,
+          industryType: c.industryType || null,
+          status: c.status || null,
+          createdAt: c.createdAt || new Date().toISOString(),
+        }));
+        setContractors(mappedContractors);
+      })
+      .catch(console.error);
+  }, []);
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -99,8 +142,13 @@ export default function DirectoriesPage() {
       .filter(c => {
         const searchable = [
           c.name,
+          c.companyRegNo,
           c.businessAddress,
+          c.email,
           c.officePhone,
+          c.fax,
+          c.region,
+          c.coreBusiness,
         ]
           .filter(Boolean)
           .join(" ")
@@ -143,7 +191,7 @@ export default function DirectoriesPage() {
             <div className="flex flex-wrap gap-3 items-center justify-between">
               <input
                 className="flex-1 min-w-[250px] px-3 py-2 border rounded"
-                placeholder="Search by name, address, or office phone…"
+                placeholder="Search by name, company, address, phone, region, or business..."
                 value={search}
                 onChange={(e) => {
                   setSearch(e.target.value);
@@ -157,16 +205,55 @@ export default function DirectoriesPage() {
                 <li key={c.id} className="border rounded-lg p-4 shadow bg-white">
                   <div className="min-w-0">
                     <h2 className="font-semibold text-lg break-words">{c.name || "—"}</h2>
-                    <div className="mt-2 space-y-1">
-                      <p className="text-gray-600">
-                        <span className="font-medium">Business:</span> {c.businessAddress || "—"}
-                      </p>
-                      <p className="text-gray-600">
-                        <span className="font-medium">Office Phone:</span> {c.officePhone || "—"}
-                      </p>
-                      <p className="text-gray-600">
-                        <span className="font-medium">Email:</span> {c.email || "—"} {/* ✅ Add this */}
-                      </p>
+                    <div className="mt-2 space-y-1 text-sm">
+                      {/* Company */}
+                      {c.companyRegNo && (
+                        <p className="text-gray-600">
+                          <span className="font-medium">Company:</span> {c.companyRegNo}
+                        </p>
+                      )}
+
+                      {/* Company Address */}
+                      {c.businessAddress && (
+                        <p className="text-gray-600">
+                          <span className="font-medium">Company Address:</span> {c.businessAddress}
+                        </p>
+                      )}
+
+                      {/* Contact Office */}
+                      {c.officePhone && (
+                        <p className="text-gray-600">
+                          <span className="font-medium">Contact Office:</span> {c.officePhone}
+                        </p>
+                      )}
+
+                      {/* Fax */}
+                      {c.fax && (
+                        <p className="text-gray-600">
+                          <span className="font-medium">Fax:</span> {c.fax}
+                        </p>
+                      )}
+
+                      {/* Region */}
+                      {c.region && (
+                        <p className="text-gray-600">
+                          <span className="font-medium">Region:</span> {c.region}
+                        </p>
+                      )}
+
+                      {/* Core Business */}
+                      {c.coreBusiness && (
+                        <p className="text-gray-600">
+                          <span className="font-medium">Core Business:</span> {c.coreBusiness}
+                        </p>
+                      )}
+
+                      {/* Email */}
+                      {c.email && (
+                        <p className="text-gray-600">
+                          <span className="font-medium">Email:</span> {c.email}
+                        </p>
+                      )}
                     </div>
                   </div>
                 </li>
