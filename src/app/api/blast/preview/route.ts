@@ -10,7 +10,14 @@ export async function POST(request: NextRequest) {
     const { filters } = await request.json();
     
     // Build Prisma where clause from filters
-    const where: any = { status: { not: 'DECEASED' } }; // Exclude deceased members
+    const where: any = { 
+      status: { not: 'DECEASED' },
+      // ✅ Check BOTH email fields - member must have at least one
+      OR: [
+        { email: { not: null } },
+        { addressEmail: { not: null } }
+      ]
+    };
     
     if (filters && Array.isArray(filters)) {
       filters.forEach(filter => {
@@ -36,9 +43,6 @@ export async function POST(request: NextRequest) {
         }
       });
     }
-    
-    // Only count members with email addresses
-    where.addressEmail = { not: null };
     
     const count = await prisma.contractor.count({ where });
     
