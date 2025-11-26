@@ -108,7 +108,7 @@ export default function ContractorsPage() {
         ? new Date(p.row.membershipDate).toLocaleDateString()
         : "",
   },
-
+  { field: "companyName", headerName: "COMPANY NAME", flex: 1.5, minWidth: 200 },
   { field: "companyLicense", headerName: "COMPANY LICENSE NO", flex: 1.5, minWidth: 180 },
   
   {

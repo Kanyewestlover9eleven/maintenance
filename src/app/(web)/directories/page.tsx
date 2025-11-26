@@ -15,7 +15,8 @@ export type Contractor = {
   membershipDate: string | null;
 
   // Fields we need for display
-  companyRegNo: string | null; // → "Company"
+  companyName: string | null; // → "Company Name"
+  companyRegNo: string | null; // → "Company Reg No"
   businessAddress: string | null; // → "Company Address"
   postalAddress: string | null; // Fallback for address if businessAddress is empty
   email: string | null; // → "Email"
@@ -109,11 +110,12 @@ export default function DirectoriesPage() {
           id: c.id,
           name: c.name || null,
           // Map the fields based on the Excel data structure
-          companyRegNo: c.companyRegNo || c.orgName || null, // Use companyRegNo or orgName as "Company"
-          businessAddress: c.businessAddress || c.address || c.postalAddress || c.addressEmail || null, // Prioritize businessAddress, then address, then postalAddress, then addressEmail
-          postalAddress: c.postalAddress || c.businessAddress || c.address || c.addressEmail || null, // Ensure postalAddress is present
+          companyName: c.companyName || null,
+          companyRegNo: c.companyRegNo || c.orgName || null,
+          businessAddress: c.businessAddress || c.address || c.postalAddress || c.addressEmail || null,
+          postalAddress: c.postalAddress || c.businessAddress || c.address || c.addressEmail || null,
           email: c.email || null,
-          officePhone: c.officePhone || c.contactOffice || c.contactFax || null, // Use officePhone first, fallback to contactOffice or contactFax
+          officePhone: c.officePhone || c.contactOffice || c.contactFax || null,
           fax: c.fax || null,
           region: c.region || null,
           coreBusiness: c.coreBusiness || null,
@@ -142,6 +144,7 @@ export default function DirectoriesPage() {
       .filter(c => {
         const searchable = [
           c.name,
+          c.companyName,
           c.companyRegNo,
           c.businessAddress,
           c.email,
@@ -206,10 +209,17 @@ export default function DirectoriesPage() {
                   <div className="min-w-0">
                     <h2 className="font-semibold text-lg break-words">{c.name || "—"}</h2>
                     <div className="mt-2 space-y-1 text-sm">
-                      {/* Company */}
+                      {/* Company Name */}
+                      {c.companyName && (
+                        <p className="text-gray-600">
+                          <span className="font-medium">Company Name:</span> {c.companyName}
+                        </p>
+                      )}
+
+                      {/* Company Reg No */}
                       {c.companyRegNo && (
                         <p className="text-gray-600">
-                          <span className="font-medium">Company:</span> {c.companyRegNo}
+                          <span className="font-medium">Company Reg No:</span> {c.companyRegNo}
                         </p>
                       )}
 

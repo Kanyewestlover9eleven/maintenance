@@ -56,7 +56,7 @@ const norm = (s: any) =>
 
 // Map header labels -> fields in your Prisma model
 const targets: Record<string, string[]> = {
-  name: ["name", "companyname", "membername", "applicantname"],
+  name: ["name", "membername", "applicantname"],
   gender: ["gender", "sex"],
   age: ["age"],
   nationalId: [
@@ -113,6 +113,7 @@ const targets: Record<string, string[]> = {
   ],
   fax: ["faxno", "fax", "contactfax"],
   website: ["officialwebsite", "website", "companywebsite"],
+  companyName: ["companyname"],
   companyLicense: [
     "companylicense",
     "companylicence",
@@ -369,20 +370,21 @@ export async function POST(req: Request) {
   };
 
   const mapped = objRows
-    .map((r) => {
-      const nr = normRow(r);
-      const obj = {
-        name: toText(pick(nr, targets.name)),
-        gender: toText(pick(nr, targets.gender)),
-        age: toInt(pick(nr, targets.age)),
-        nationalId: toText(pick(nr, targets.nationalId)),
-        membershipDate: parseMaybeDate(pick(nr, targets.membershipDate)),
-        companyLicense: toText(pick(nr, targets.companyLicense)),
-        region: toText(pick(nr, targets.region)),
-        coreBusiness: toText(pick(nr, targets.coreBusiness)),
-        industryType: toText(pick(nr, targets.industryType)),
-        status: toStatus(pick(nr, targets.status)) ?? "ACTIVE",
-      } as any;
+  .map((r) => {
+    const nr = normRow(r);
+    const obj = {
+      name: toText(pick(nr, targets.name)),
+      gender: toText(pick(nr, targets.gender)),
+      age: toInt(pick(nr, targets.age)),
+      nationalId: toText(pick(nr, targets.nationalId)),
+      membershipDate: parseMaybeDate(pick(nr, targets.membershipDate)),
+      companyName: toText(pick(nr, targets.companyName)), // ✅ ADD THIS LINE
+      companyLicense: toText(pick(nr, targets.companyLicense)),
+      region: toText(pick(nr, targets.region)),
+      coreBusiness: toText(pick(nr, targets.coreBusiness)),
+      industryType: toText(pick(nr, targets.industryType)),
+      status: toStatus(pick(nr, targets.status)) ?? "ACTIVE",
+    } as any;
 
       // Handle combined address in object format
       const addressText = pick(nr, ["addressbusinesspostal", "address", "businessaddress", "postaladdress"]);

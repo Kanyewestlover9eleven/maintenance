@@ -22,25 +22,22 @@ model Contractor {
   age               Int?
   nationalId        String?
   membershipDate    DateTime?
-
-  // ✅ NEW FIELDS FROM EXCEL
-  companyRegNo      String?       // Business Registration No.
-  businessAddress   String?       // Registered Address
-  postalAddress     String?       // Postal Address
-  email             String?       // Dedicated email
-  officePhone       String?       // CONTACT NO: HOME/OFFICE
-  mobilePhone       String?       // CONTACT NO: HP
-  fax               String?       // FAX NO
-  website           String?       // OFFICIAL WEBSITE
-
+  companyName       String?       // ✅ ADD THIS LINE
+  companyRegNo      String?       
+  businessAddress   String?       
+  postalAddress     String?       
+  email             String?       
+  officePhone       String?       
+  mobilePhone       String?       
+  fax               String?       
+  website           String?       
   companyLicense    String?
-  addressEmail      String?       // Keep for backward compatibility
-  contactFax        String?       // Keep for backward compatibility
+  addressEmail      String?       
+  contactFax        String?       
   region            String?
   coreBusiness      String?
   industryType      String?
   status            MemberStatus  @default(ACTIVE)
-
   registrations     Registration[]
   createdAt         DateTime      @default(now())
   updatedAt         DateTime      @updatedAt
