@@ -13,7 +13,7 @@ type BlastInput = {
 };
 
 export async function POST(request: NextRequest) {
-  const url = process.env.N8N_WEBHOOK_URL;
+  const url = process.env.N8N_BLAST_WEBHOOK_URL;
   const secret = process.env.N8N_SHARED_SECRET;
   const from = process.env.BLAST_FROM_EMAIL || "campaign@dayakchambers.org";
 
