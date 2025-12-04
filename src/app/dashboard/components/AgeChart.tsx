@@ -3,11 +3,16 @@
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from "recharts";
 
 type AgeDatum = { label: string; count: number };
-const COLORS = ["#10B981", "#6366F1", "#9CA3AF"]; // <40, ≥40, Unknown
+
+// Updated colors for 4 categories
+const COLORS = ["#10B981", "#3B82F6", "#F59E0B", "#9CA3AF"]; // Youth, Adult, Senior, Unknown
 
 export function AgeChart({ data }: { data: AgeDatum[] }) {
-  const filtered = data.filter((d) => d.count > 0);
-  const chartData = filtered.length ? filtered : [{ label: "No Data", count: 1 }];
+  // Ensure data matches expected categories (optional safety)
+  const expectedLabels = ["Youth (15–30)", "Adult (31–59)", "Senior (60+)", "Unknown"];
+  const chartData = data.length > 0 
+    ? data 
+    : [{ label: "No Data", count: 1 }];
 
   return (
     <div className="bg-[#003554] rounded-2xl shadow-sm p-6">
@@ -28,7 +33,7 @@ export function AgeChart({ data }: { data: AgeDatum[] }) {
               <Cell key={i} fill={COLORS[i % COLORS.length]} />
             ))}
           </Pie>
-          <Tooltip formatter={(v: number) => `${v}`} />
+          <Tooltip formatter={(value: number) => `${value} members`} />
         </PieChart>
       </ResponsiveContainer>
     </div>

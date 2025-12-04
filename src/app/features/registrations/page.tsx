@@ -53,16 +53,6 @@ const safeJson = (v: any) => {
   }
 };
 
-const extractReceiptUrl = (row: Registration): string => {
-  const arr = Array.isArray(row.otherRegistrations) ? row.otherRegistrations : [];
-  for (const it of arr) {
-    const s = typeof it === "string" ? it : "";
-    if (s.startsWith("RECEIPT:")) return s.slice(8).trim();
-    const m = s.match(/https?:\/\/\S+\.pdf\b|\/receipts\/[^\s)]+/i);
-    if (m) return m[0];
-  }
-  return "";
-};
 
 const normalize = (r: any): Registration => ({
   ...r,
@@ -135,31 +125,6 @@ export default function RegistrationsFeaturePage() {
       width: 140,
       valueFormatter: ({ value }) => safeStr(value),
       renderCell: ({ value }) => <span>{safeStr(value) || "—"}</span>,
-    },
-
-    {
-      field: "receipt",
-      headerName: "Receipt",
-      width: 130,
-      sortable: false,
-      filterable: false,
-      renderCell: (p) => {
-        const url = extractReceiptUrl(p.row);
-        return url ? (
-          <Button
-            size="small"
-            component="a"
-            href={url}
-            target="_blank"
-            rel="noreferrer"
-            sx={{ textTransform: "none" }}
-          >
-            View PDF
-          </Button>
-        ) : (
-          <span>—</span>
-        );
-      },
     },
 
     {

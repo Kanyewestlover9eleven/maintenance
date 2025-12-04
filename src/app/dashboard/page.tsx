@@ -122,23 +122,37 @@ export default function DashboardHome() {
   const female = all.filter((c) => g(c.gender).startsWith("F")).length;
   const otherGender = Math.max(0, totalData.total - male - female);
 
-  const ageKnown = all.filter((c) => typeof c.age === "number") as Required<
-    Pick<Contractor, "age">
-  >[];
-  const under40 = ageKnown.filter((c: any) => c.age < 40).length;
-  const overEq40 = ageKnown.filter((c: any) => c.age >= 40).length;
-  const ageUnknown = totalData.total - (under40 + overEq40);
+  // ✅ UPDATED: Malaysian age categorization
+  const ageBuckets = {
+    "Youth (15–30)": 0,
+    "Adult (31–59)": 0,
+    "Senior (60+)": 0,
+    "Unknown": 0,
+  };
+
+  all.forEach((c) => {
+    const age = c.age;
+    if (age == null || typeof age !== "number") {
+      ageBuckets["Unknown"]++;
+    } else if (age >= 15 && age <= 30) {
+      ageBuckets["Youth (15–30)"]++;
+    } else if (age >= 31 && age <= 59) {
+      ageBuckets["Adult (31–59)"]++;
+    } else if (age >= 60) {
+      ageBuckets["Senior (60+)"]++;
+    } else {
+      // Age < 15 (minors) → treat as unknown
+      ageBuckets["Unknown"]++;
+    }
+  });
 
   const genderData = [
     { label: "Male", count: male },
     { label: "Female", count: female },
     { label: "Other/Unknown", count: otherGender },
   ];
-  const ageData = [
-    { label: "Age < 40", count: under40 },
-    { label: "Age ≥ 40", count: overEq40 },
-    { label: "Unknown", count: ageUnknown },
-  ];
+
+  const ageData = Object.entries(ageBuckets).map(([label, count]) => ({ label, count }));
 
   // cards meta
   const totalRegions = locData.length;

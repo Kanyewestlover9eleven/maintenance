@@ -145,12 +145,7 @@ export default function ContactPage() {
   const [reg, setReg] = useState<RegistrationData>(initialReg);
   const [inquiry, setInquiry] = useState<InquiryData>({ name: "", email: "", message: "" });
   const [isRegOpen, setRegOpen] = useState(false);
-  const [showDisclaimer, setShowDisclaimer] = useState(false); // ✅ New state
-
-  // receipt upload (PDF)
-  const [receiptUrl, setReceiptUrl] = useState<string>("");
-  const [uploadingReceipt, setUploadingReceipt] = useState(false);
-  const [receiptErr, setReceiptErr] = useState<string | null>(null);
+  const [showDisclaimer, setShowDisclaimer] = useState(false);
 
   // NEW: State for validation errors and submission status
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -170,7 +165,6 @@ export default function ContactPage() {
       return { ...r, sectionD: { contacts: next } };
     });
   const setE = <K extends keyof SectionE>(k: K, v: SectionE[K]) => setReg((r) => ({ ...r, sectionE: { ...r.sectionE, [k]: v } }));
-
   const handleInquiryChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setInquiry((i) => ({ ...i, [e.target.name]: e.target.value }));
 
@@ -184,7 +178,7 @@ export default function ContactPage() {
     }
     if (!reg.sectionA.icNumber.trim()) {
       newErrors.sectionAicNumber = "IC Number is required.";
-    } else if (!/^\d{6}-\d{2}-\d{4}$/.test(reg.sectionA.icNumber)) { // Example IC format: 990101-01-1234
+    } else if (!/^\d{6}-\d{2}-\d{4}$/.test(reg.sectionA.icNumber)) {
       newErrors.sectionAicNumber = "IC Number format is invalid (e.g., 990101-01-1234).";
     }
     if (!reg.sectionA.contactEmail.trim()) {
@@ -194,7 +188,7 @@ export default function ContactPage() {
     }
     if (!reg.sectionA.contactHP.trim()) {
       newErrors.sectionAcontactHP = "HP is required.";
-    } else if (!/^(\+?6?01)[0-9]{8,9}$/.test(reg.sectionA.contactHP.replace(/\s/g, ''))) { // Example MY format
+    } else if (!/^(\+?6?01)[0-9]{8,9}$/.test(reg.sectionA.contactHP.replace(/\s/g, ''))) {
       newErrors.sectionAcontactHP = "HP format is invalid (e.g., +60123456789).";
     }
 
@@ -252,11 +246,6 @@ export default function ContactPage() {
       newErrors.sectionEseconderSignature = "Seconder Signature is required.";
     }
 
-    // Validate Receipt Upload
-    if (!receiptUrl) {
-      newErrors.receipt = "Payment receipt is required.";
-    }
-
     // Validate Declaration Agreement
     if (!reg.declarationAgreed) {
       newErrors.declaration = "You must agree to the declaration.";
@@ -266,49 +255,13 @@ export default function ContactPage() {
     return Object.keys(newErrors).length === 0;
   };
 
-  // upload receipt PDF (remains largely the same)
-  async function handleReceiptPdf(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setReceiptErr(null);
-    if (file.type !== "application/pdf") {
-      setReceiptErr("Only PDF allowed.");
-      return;
-    }
-    if (file.size > 10 * 1024 * 1024) {
-      setReceiptErr("Max 10MB.");
-      return;
-    }
-    setUploadingReceipt(true);
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const r = await fetch("/api/uploads/receipt", { method: "POST", body: fd });
-      if (!r.ok) throw new Error(await r.text());
-      const { url } = await r.json();
-      setReceiptUrl(url);
-      // Clear receipt error if upload is successful
-      setErrors(prev => {
-          const newErrors = {...prev};
-          delete newErrors.receipt;
-          return newErrors;
-      });
-    } catch (err: any) {
-      setReceiptErr(err?.message || "Upload failed");
-    } finally {
-      setUploadingReceipt(false);
-    }
-  }
-
   // Modified submitRegistration function
   const submitRegistration = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitting(true); // NEW: Disable button during submission
-
-    // Validate before submission
+    setSubmitting(true);
     if (!validateForm()) {
       alert("Please correct the errors before submitting.");
-      setSubmitting(false); // NEW: Re-enable button if validation fails
+      setSubmitting(false);
       return;
     }
 
@@ -319,9 +272,8 @@ export default function ContactPage() {
       const companyNumber = isOwner ? reg.sectionB.businessRegNo || undefined : undefined;
       const registeredAddress = isOwner ? reg.sectionB.businessAddress || undefined : reg.sectionC.address || undefined;
       const correspondenceAddress = reg.sectionA.postalAddress || undefined;
-      const email = reg.sectionA.contactEmail || undefined; // This is now validated
-      const phone = reg.sectionA.contactHP || reg.sectionA.contactOffice || undefined; // This is now validated
-
+      const email = reg.sectionA.contactEmail || undefined;
+      const phone = reg.sectionA.contactHP || reg.sectionA.contactOffice || undefined;
       const licenses = {
         cidb: !!reg.sectionB.licenses.cidb,
         cidbGrade: reg.sectionB.licenses.cidbGrade || undefined,
@@ -331,9 +283,7 @@ export default function ContactPage() {
         other: reg.sectionB.licenses.other || undefined,
         __fullForm: reg,
       };
-
-      const otherRegistrations: string[] = [];
-      if (receiptUrl) otherRegistrations.push(`RECEIPT:${receiptUrl}`);
+      const otherRegistrations: string[] = []; // ← receipt removed
 
       const payload = {
         companyName,
@@ -342,15 +292,15 @@ export default function ContactPage() {
         registeredAddress,
         correspondenceAddress,
         website: undefined,
-        email, // Use the validated email
-        phone, // Use the validated phone
+        email,
+        phone,
         fax: undefined,
         authorisedCapital: undefined,
         paidUpCapital: undefined,
         dayakEquity: undefined,
         contactPersonName: reg.sectionA.applicantName || undefined,
         contactPersonDesignation: isOwner ? "Owner" : reg.sectionC.positionDept || undefined,
-        contactPersonPhone: phone, // Use the validated phone
+        contactPersonPhone: phone,
         directors: [],
         licenses,
         otherRegistrations,
@@ -361,53 +311,28 @@ export default function ContactPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
         throw new Error(err.error || "Failed to register");
       }
-
       await res.json();
 
-      // NEW: Send confirmation email (example implementation)
-      // In a real application, you would call your backend endpoint to send the email
-      try {
-        const emailPayload = {
-          to: email, // Use the validated applicant email
-          subject: "DCCI Membership Application Submitted",
-          body: `Dear ${reg.sectionA.applicantName},\n\nYour membership application has been successfully submitted. We will review it and get back to you soon.\n\nThank you for joining DCCI.\n\nBest regards,\nDCCI Secretariat`
-        };
-        // Example call to your email API endpoint
-        // const emailRes = await fetch('/api/send-email', {
-        //   method: 'POST',
-        //   headers: { 'Content-Type': 'application/json' },
-        //   body: JSON.stringify(emailPayload),
-        // });
-        // if (!emailRes.ok) console.error('Email notification failed:', await emailRes.text());
-        console.log("Email notification would be sent to:", email); // Placeholder
-      } catch (emailErr) {
-        console.error("Error sending confirmation email:", emailErr);
-        // Decide whether to show an alert here or log it silently
-        // alert("Registration successful, but confirmation email failed to send.");
-      }
+      // Optional: Send confirmation email
+      console.log("Email notification would be sent to:", email);
 
       alert("Registration submitted successfully.");
       setReg(initialReg);
-      setReceiptUrl("");
       setRegOpen(false);
-      setErrors({}); // Clear errors on success
+      setErrors({});
     } catch (error: any) {
       alert(error?.message || "Registration failed.");
     } finally {
-      setSubmitting(false); // NEW: Re-enable button after submission completes (success or failure)
+      setSubmitting(false);
     }
   };
 
-  // In your contact page, replace the submitInquiry function:
   const submitInquiry = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    // NEW: Validate name and message before submission
     if (!inquiry.name.trim()) {
       alert("Please enter your name.");
       return;
@@ -420,13 +345,11 @@ export default function ContactPage() {
       alert("Please enter your email.");
       return;
     }
-    // Optional: Add email format validation
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(inquiry.email)) {
       alert("Please enter a valid email address.");
       return;
     }
-
     try {
       const response = await fetch("/api/inquiries", {
         method: "POST",
@@ -465,6 +388,7 @@ export default function ContactPage() {
               </button>
             </div>
           </section>
+
           {/* Inquiry + Contact */}
           <section className="grid gap-8 lg:grid-cols-2">
             <div className="bg-white p-8 rounded-2xl shadow-lg transition-all duration-300 hover:shadow-xl">
@@ -573,6 +497,7 @@ export default function ContactPage() {
           </section>
         </div>
       </div>
+
       {/* Modal */}
       {isRegOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
@@ -586,6 +511,7 @@ export default function ContactPage() {
               </svg>
             </button>
             <h3 className="text-2xl font-bold mb-6 text-gray-900">Membership Application Form</h3>
+
             {/* Owner toggle */}
             <div className="mb-8 p-4 bg-gray-50 rounded-xl">
               <p className="font-medium text-gray-900 mb-3">Applicant Type</p>
@@ -610,6 +536,7 @@ export default function ContactPage() {
                 </label>
               </div>
             </div>
+
             <form onSubmit={submitRegistration} className="space-y-8">
               {/* SECTION A */}
               <fieldset className="border border-gray-200 p-5 rounded-xl">
@@ -725,6 +652,7 @@ export default function ContactPage() {
                   </div>
                 </div>
               </fieldset>
+
               {/* SECTION B */}
               {reg.isBusinessOwner && (
                 <fieldset className="border border-gray-200 p-5 rounded-xl">
@@ -900,6 +828,7 @@ export default function ContactPage() {
                   </div>
                 </fieldset>
               )}
+
               {/* SECTION C */}
               {!reg.isBusinessOwner && (
                 <fieldset className="border border-gray-200 p-5 rounded-xl">
@@ -984,6 +913,7 @@ export default function ContactPage() {
                   </div>
                 </fieldset>
               )}
+
               {/* SECTION D: two contacts */}
               <fieldset className="border border-gray-200 p-5 rounded-xl">
                 <legend className="px-2 py-1 text-lg font-semibold text-gray-900">SECTION D: PERSON TO CONTACT</legend>
@@ -1091,6 +1021,7 @@ export default function ContactPage() {
                   );
                 })}
               </fieldset>
+
               {/* Declaration */}
               <div className="border border-gray-200 p-5 rounded-xl">
                 <label className="flex items-start gap-3 cursor-pointer">
@@ -1106,7 +1037,8 @@ export default function ContactPage() {
                 </label>
                 {errors.declaration && <p className="text-red-500 text-xs mt-1">{errors.declaration}</p>}
               </div>
-              {/* ✅ NEW: Disclaimer Section */}
+
+              {/* Disclaimer Section */}
               <fieldset className="border border-gray-200 p-5 rounded-xl">
                 <legend className="px-2 py-1 text-lg font-semibold text-gray-900">
                   Important Submission Guidelines
@@ -1153,6 +1085,7 @@ export default function ContactPage() {
                   )}
                 </div>
               </fieldset>
+
               {/* SECTION E */}
               <fieldset className="border border-gray-200 p-5 rounded-xl">
                 <legend className="px-2 py-1 text-lg font-semibold text-gray-900">SECTION E: PROPOSER & SECONDER</legend>
@@ -1213,58 +1146,15 @@ export default function ContactPage() {
                   </div>
                 </div>
               </fieldset>
-              {/* Payment receipt upload */}
-              <fieldset className="border border-gray-200 p-5 rounded-xl">
-                <legend className="px-2 py-1 text-lg font-semibold text-gray-900">Payment Instructions & Receipt Upload</legend>
-                {/* Bank Details */}
-                <div className="mt-4 p-4 bg-blue-50 rounded-lg border border-blue-200">
-                  <h4 className="font-semibold text-blue-800 mb-2">Bank Transfer Details</h4>
-                  <p className="text-sm text-gray-700">
-                    <span className="font-medium">Account Number:</span> 8005116451<br />
-                    <span className="font-medium">Account Holder:</span> DAYAK CHAMBER OF COMMERCE AND INDUSTRY (DCCI)
-                  </p>
-                  <p className="mt-3 text-sm text-gray-700">
-                    <span className="font-medium">Remarks:</span> Cheque to be made payable to<br />
-                    <strong>DAYAK CHAMBER OF COMMERCE AND INDUSTRY (DCCI)</strong>
-                  </p>
-                  <p className="mt-3 text-sm text-gray-700">
-                    <span className="font-medium">Fax the pay-in slip to:</span> <strong>082-422806</strong>
-                  </p>
-                </div>
-                {/* Upload */}
-                <div className="mt-6 space-y-3">
-                  <label className="block text-sm font-medium text-gray-700">
-                    Upload Payment Receipt (PDF) *
-                  </label>
-                  <input
-                    type="file"
-                    accept="application/pdf"
-                    onChange={handleReceiptPdf}
-                    className={`block w-full text-sm text-gray-500
-                      file:mr-4 file:py-2 file:px-4
-                      file:rounded-lg file:border-0
-                      file:text-sm file:font-semibold
-                      file:bg-blue-50 file:text-blue-700
-                      hover:file:bg-blue-100
-                      ${errors.receipt ? 'border-red-500' : 'border-gray-300'} rounded-lg px-3 py-2
-                      focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition`}
-                  />
-                  {uploadingReceipt && <p className="text-sm text-gray-600">Uploading…</p>}
-                  {receiptUrl && (
-                    <p className="text-sm text-green-700 break-all">
-                      Attached: <a href={receiptUrl} target="_blank" rel="noopener noreferrer" className="underline font-medium">receipt.pdf</a>
-                    </p>
-                  )}
-                  {receiptErr && <p className="text-sm text-red-600">{receiptErr}</p>}
-                  {errors.receipt && <p className="text-red-500 text-xs mt-1">{errors.receipt}</p>}
-                </div>
-              </fieldset>
+
+              {/* 🔴 REMOVED: Payment receipt upload section */}
+
               <button 
                 type="submit" 
-                disabled={submitting} // NEW: Disable button during submission
+                disabled={submitting}
                 className={`w-full bg-gradient-to-r from-blue-600 to-indigo-700 text-white py-3 rounded-lg hover:from-blue-700 hover:to-indigo-800 transition-all duration-300 shadow-md hover:shadow-lg ${submitting ? 'opacity-70 cursor-not-allowed' : ''}`}
               >
-                {submitting ? 'Submitting...' : 'Submit Application'} {/* NEW: Button text changes during submission */}
+                {submitting ? 'Submitting...' : 'Submit Application'}
               </button>
             </form>
           </div>

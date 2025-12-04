@@ -12,6 +12,7 @@ export default function AddContractorForm({ onSuccess }: { onSuccess?: () => voi
     age: "",
     nationalId: "",
     membershipDate: "",
+    companyName: "", // NEW: Added from Excel
     companyRegNo: "", // NEW: Added from Excel
     businessAddress: "", // NEW: Added from Excel
     postalAddress: "", // NEW: Added from Excel
@@ -51,6 +52,7 @@ export default function AddContractorForm({ onSuccess }: { onSuccess?: () => voi
         age: "",
         nationalId: "",
         membershipDate: "",
+        companyName: "",
         companyRegNo: "",
         businessAddress: "",
         postalAddress: "",
@@ -188,7 +190,23 @@ export default function AddContractorForm({ onSuccess }: { onSuccess?: () => voi
             "& .MuiOutlinedInput-input": { color: "white" },
           }}
         />
-
+<TextField
+      label="Company Name"
+      name="companyName"
+      value={form.companyName}
+      onChange={handleChange}
+      fullWidth
+      variant="outlined"
+      sx={{
+        "& .MuiOutlinedInput-root": {
+          backgroundColor: "rgba(255,255,255,0.04)",
+          "&:hover fieldset": { borderColor: "rgba(255,255,255,0.24)" },
+          "&.Mui-focused fieldset": { borderColor: "primary.main" },
+        },
+        "& .MuiInputLabel-root": { color: "rgba(255,255,255,0.7)" },
+        "& .MuiOutlinedInput-input": { color: "white" },
+      }}
+    />
         {/* Company Registration No. */}
         <TextField
           label="Company Registration No."

@@ -9,6 +9,7 @@ export type Contractor = {
   membershipDate: string | null;
 
   // ✅ New fields
+  companyName: string;
   companyRegNo: string | null;
   businessAddress: string | null;
   postalAddress: string | null;

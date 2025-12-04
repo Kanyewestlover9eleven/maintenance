@@ -24,6 +24,7 @@ interface EditFormState {
   age: string; // Using string for controlled input, convert to number before sending
   nationalId: string;
   membershipDate: string; // Using string in YYYY-MM-DD format for date input
+  companyName: string;
   companyRegNo: string;
   businessAddress: string;
   postalAddress: string;
@@ -54,6 +55,7 @@ export default function EditContractorForm({
     age: "",
     nationalId: "",
     membershipDate: "",
+    companyName: "",
     companyRegNo: "",
     businessAddress: "",
     postalAddress: "",
@@ -78,6 +80,7 @@ export default function EditContractorForm({
       nationalId: contractor.nationalId ?? "",
       // membershipDate comes as a string from the API, ensure it's in YYYY-MM-DD for the input
       membershipDate: contractor.membershipDate ? new Date(contractor.membershipDate).toISOString().split('T')[0] : "",
+      companyName: contractor.companyName ?? "",
       companyRegNo: contractor.companyRegNo ?? "",
       businessAddress: contractor.businessAddress ?? "",
       postalAddress: contractor.postalAddress ?? "",
@@ -235,6 +238,24 @@ export default function EditContractorForm({
             "& .MuiOutlinedInput-input": { color: "white" },
           }}
         />
+
+            <TextField
+      label="Company Name"
+      name="companyName"
+      value={form.companyName}
+      onChange={handleChange}
+      fullWidth
+      variant="outlined"
+      sx={{
+        "& .MuiOutlinedInput-root": {
+          backgroundColor: "rgba(255,255,255,0.04)",
+          "&:hover fieldset": { borderColor: "rgba(255,255,255,0.24)" },
+          "&.Mui-focused fieldset": { borderColor: "primary.main" },
+        },
+        "& .MuiInputLabel-root": { color: "rgba(255,255,255,0.7)" },
+        "& .MuiOutlinedInput-input": { color: "white" },
+      }}
+    />
 
         <TextField
           label="Company Registration No."
