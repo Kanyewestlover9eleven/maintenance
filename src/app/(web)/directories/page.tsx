@@ -307,51 +307,72 @@ export default function DirectoriesPage() {
         )}
 
         {tab === "staff" && (
-          <div className="bg-white rounded-lg shadow overflow-hidden">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    NO
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    STAFF NAME
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    POSITION
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    CONTACT DETAILS
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
-                {STAFF.map((staff) => (
-                  <tr key={staff.no} className="hover:bg-gray-50">
-                    <td className="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900">
-                      {staff.no}
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-900">
-                      {staff.name}
-                    </td>
-                    <td className="px-4 py-3 text-sm text-gray-900">
-                      <div className="whitespace-pre-line">{staff.position}</div>
-                    </td>
-                    <td className="px-4 py-3 text-sm text-gray-900">
-                      {staff.contact ? (
-                        <div className="whitespace-pre-line font-mono text-xs leading-relaxed">
-                          {staff.contact}
-                        </div>
-                      ) : (
-                        <span className="text-gray-500">NIL</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+  <div className="space-y-4">
+    {/* Hidden on mobile, visible on medium screens and up */}
+    <div className="hidden md:block bg-white rounded-lg shadow overflow-hidden">
+      <table className="min-w-full divide-y divide-gray-200">
+        <thead className="bg-gray-50">
+          <tr>
+            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">NO</th>
+            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">STAFF NAME</th>
+            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">POSITION</th>
+            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">CONTACT DETAILS</th>
+          </tr>
+        </thead>
+        <tbody className="bg-white divide-y divide-gray-200">
+          {STAFF.map((staff) => (
+            <tr key={staff.no} className="hover:bg-gray-50">
+              <td className="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900">{staff.no}</td>
+              <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-900">{staff.name}</td>
+              <td className="px-4 py-3 text-sm text-gray-900">
+                <div className="whitespace-pre-line">{staff.position}</div>
+              </td>
+              <td className="px-4 py-3 text-sm text-gray-900">
+                {staff.contact ? (
+                  <div className="whitespace-pre-line font-mono text-xs leading-relaxed">{staff.contact}</div>
+                ) : (
+                  <span className="text-gray-500">—</span>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+    {/* Mobile: Card layout (visible only on small screens) */}
+    <div className="md:hidden space-y-4">
+      {STAFF.map((staff) => (
+        <div key={staff.no} className="bg-white rounded-lg shadow p-4 border">
+          <div className="flex justify-between items-start">
+            <div>
+              <span className="inline-block px-2 py-1 text-xs font-semibold bg-blue-100 text-blue-800 rounded">
+                #{staff.no}
+              </span>
+              <h3 className="font-bold text-gray-900 mt-1">{staff.name}</h3>
+            </div>
           </div>
-        )}
+          <div className="mt-3 space-y-2 text-sm text-gray-700">
+            <div>
+              <span className="font-medium">Position:</span>
+              <div className="mt-1 whitespace-pre-line text-gray-900">{staff.position}</div>
+            </div>
+            {staff.contact ? (
+              <div>
+                <span className="font-medium">Contact:</span>
+                <div className="mt-1 font-mono text-xs whitespace-pre-line leading-relaxed text-gray-900">
+                  {staff.contact}
+                </div>
+              </div>
+            ) : (
+              <p className="text-gray-500 italic">No contact details available.</p>
+            )}
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>
+)}
       </div>
     </section>
   );

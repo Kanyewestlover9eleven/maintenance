@@ -15,14 +15,14 @@ export async function GET() {
     orderBy: { createdAt: "desc" },
     take: 10,
     select: {
-      id: true, name: true, addressEmail: true, createdAt: true,
+      id: true, name: true, email: true, createdAt: true,
     },
   });
 
   const items = rows.map(r => ({
     id: r.id,
     name: r.name ?? "Unknown",
-    email: pickEmail(r.addressEmail),
+    email: pickEmail(r.email),
     submitted: new Date(r.createdAt).toLocaleDateString(),
   }));
 

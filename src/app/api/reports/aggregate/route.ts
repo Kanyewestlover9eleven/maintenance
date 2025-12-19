@@ -1,17 +1,35 @@
-// src/app/api/reports/aggregate/route.ts
+// app/api/reports/aggregate/route.ts
 import { NextResponse } from "next/server";
 import { PrismaClient, Prisma } from "@prisma/client";
+import { cleanRegion, cleanIndustry } from "@/lib/cleanData";
 
 export const runtime = "nodejs";
 const prisma = new PrismaClient();
 
-// helpers
 const toInt = (v: any) => (v === "" || v == null ? undefined : parseInt(String(v), 10));
 const parseDate = (s?: string | null) => {
   if (!s) return undefined;
   const d = new Date(s);
   return Number.isNaN(d.getTime()) ? undefined : d;
 };
+
+// Helper to clean and aggregate values
+function cleanAndAggregate(
+  groupBy: string,
+  rows: any[]
+): Array<{ label: string; count: number }> {
+  const bucket: Record<string, number> = {};
+
+  for (const row of rows) {
+    let label = (row as any)[groupBy] ?? "Unknown";
+    if (groupBy === "region") label = cleanRegion(label);
+    if (groupBy === "industryType") label = cleanIndustry(label);
+
+    bucket[label] = (bucket[label] || 0) + (row._count?._all || row._count?.id || 1);
+  }
+
+  return Object.entries(bucket).map(([label, count]) => ({ label, count }));
+}
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
@@ -20,14 +38,13 @@ export async function GET(req: Request) {
     | "region" | "industryType" | "gender" | "status" | "ageBand";
 
   const from = parseDate(searchParams.get("from"));
-  const to   = parseDate(searchParams.get("to"));
+  const to = parseDate(searchParams.get("to"));
 
-  // optional filters (comma-separated lists)
+  // Optional filters
   const status = searchParams.get("status")?.split(",").filter(Boolean);
   const gender = searchParams.get("gender")?.split(",").filter(Boolean);
-  const region = searchParams.get("region")?.split(",").filter(Boolean);
-  const industryType = searchParams.get("industryType")?.split(",").filter(Boolean);
-
+  const region = searchParams.get("region")?.split(",").filter(Boolean)?.map(cleanRegion);
+  const industryType = searchParams.get("industryType")?.split(",").filter(Boolean)?.map(cleanIndustry);
   const ageMin = toInt(searchParams.get("ageMin"));
   const ageMax = toInt(searchParams.get("ageMax"));
 
@@ -42,7 +59,7 @@ export async function GET(req: Request) {
       : {}),
   };
 
-  // Age bands need manual bucketing
+  // Age bands: handled manually
   if (groupBy === "ageBand") {
     const rows = await prisma.contractor.findMany({ where, select: { age: true } });
     const buckets: Record<string, number> = {
@@ -62,20 +79,22 @@ export async function GET(req: Request) {
     return NextResponse.json({ data });
   }
 
-  // Direct groupBy supported by Prisma
+  // Direct groupBy
+  const validGroupBy = ["region", "industryType", "gender", "status"].includes(groupBy)
+    ? groupBy
+    : "region";
+
   const gb = await prisma.contractor.groupBy({
-    by: [groupBy as any],
+    by: [validGroupBy as any],
     where,
     _count: { _all: true },
-    _sum: { age: true }, // Add sum of age for calculating average
   });
 
-  // Normalize nulls & field names, calculate average age
-  const data = gb.map((row) => ({
-    label: (row as any)[groupBy] ?? "Unknown",
-    count: (row as any)._count._all as number,
-    totalAge: (row as any)._sum.age as number | null, // Include total age for average calculation
-  }));
+  // Clean and aggregate duplicates (e.g., "Kuching" + "KUCHING")
+  const data = cleanAndAggregate(validGroupBy, gb);
+
+  // Sort by count descending
+  data.sort((a, b) => b.count - a.count);
 
   return NextResponse.json({ data });
 }

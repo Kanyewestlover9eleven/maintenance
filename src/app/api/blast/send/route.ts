@@ -1,6 +1,7 @@
 // app/api/blast/send/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { PrismaClient } from '@prisma/client';
+import { cleanRegion, cleanIndustry } from '@/lib/cleanData';
 
 export const runtime = "nodejs";
 const prisma = new PrismaClient();
@@ -8,8 +9,11 @@ const prisma = new PrismaClient();
 type BlastInput = { 
   subject: string; 
   body: string;
-  recipientType: "all" | "filtered";
-  filters?: any[];
+  sendToAll: boolean;
+  regions?: string[];
+  industries?: string[];
+  statuses?: string[];
+  genders?: string[];
 };
 
 export async function POST(request: NextRequest) {
@@ -18,74 +22,74 @@ export async function POST(request: NextRequest) {
   const from = process.env.BLAST_FROM_EMAIL || "campaign@dayakchambers.org";
 
   try {
-    const { subject, body, recipientType, filters }: BlastInput = await request.json();
+    const { subject, body, sendToAll, regions = [], industries = [], statuses = [], genders = [] }: BlastInput = await request.json();
 
     if (!subject?.trim()) throw new Error("Subject required");
     if (!body?.trim()) throw new Error("Message required");
-    if (!url) throw new Error("Missing N8N_WEBHOOK_URL");
+    if (!url) throw new Error("Missing N8N_BLAST_WEBHOOK_URL");
     if (!secret) throw new Error("Missing N8N_SHARED_SECRET");
 
-    // Build where clause for recipients
-    const where: any = { status: { not: 'DECEASED' } }; // Exclude deceased members
-    
-    if (recipientType === 'filtered' && filters && Array.isArray(filters)) {
-      filters.forEach(filter => {
-        const { field, operator, value } = filter;
-        if (!field || !value) return;
-        
-        switch (operator) {
-          case 'equals':
-            where[field] = value;
-            break;
-          case 'contains':
-            where[field] = { contains: value, mode: 'insensitive' };
-            break;
-          case 'startsWith':
-            where[field] = { startsWith: value, mode: 'insensitive' };
-            break;
-          case 'endsWith':
-            where[field] = { endsWith: value, mode: 'insensitive' };
-            break;
-          case 'notEquals':
-            where[field] = { not: value };
-            break;
-        }
-      });
+    // Build base where clause
+    const where: any = { 
+      status: { not: 'DECEASED' },
+      email: { not: null }, // ✅ Now uses 'email' instead of 'addressEmail'
+    };
+
+    // Apply filters if not sending to all
+    if (!sendToAll) {
+      if (statuses.length) where.status = { in: statuses };
+      if (genders.length) where.gender = { in: genders };
     }
-    
-    // Only include members with email addresses
-    where.addressEmail = { not: null };
-    
-    // Get matching members with email addresses
-    const recipients = await prisma.contractor.findMany({
+
+    // Fetch all matching members
+    let members = await prisma.contractor.findMany({
       where,
       select: {
         id: true,
         name: true,
-        addressEmail: true,
+        email: true,
+        region: true,
+        industryType: true,
       },
     });
-    
+
+    // Apply region/industry filters in JS (using cleaned values)
+    if (!sendToAll) {
+      if (regions.length) {
+        members = members.filter(m => regions.includes(cleanRegion(m.region)));
+      }
+      if (industries.length) {
+        members = members.filter(m => industries.includes(cleanIndustry(m.industryType)));
+      }
+    }
+
     // Create blast job record
     const blastJob = await prisma.blastJob.create({
       data: {
         subject,
         emailBody: body,
-        filters: filters,
-        total: recipients.length,
+        filters: {
+          sendToAll,
+          regions,
+          industries,
+          statuses,
+          genders,
+        },
+        total: members.length,
         status: 'QUEUED',
+        channelEmail: true,
       },
     });
 
-    // Prepare payload for n8n with recipient list
+    // Prepare payload for n8n
     const payload = { 
       from, 
       subject, 
       text: body,
-      recipients: recipients.map(member => ({
+      recipients: members.map(member => ({
         id: member.id,
         name: member.name,
-        email: member.addressEmail
+        email: member.email,
       }))
     };
 
@@ -94,8 +98,7 @@ export async function POST(request: NextRequest) {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        // must match your n8n IF node key: x-shared-secret
-        "x-shared-secret": secret,
+        "x-shared-secret": secret, // ✅ Required by your n8n
       },
       body: JSON.stringify(payload),
     });
@@ -109,23 +112,19 @@ export async function POST(request: NextRequest) {
     }
 
     if (!res.ok) {
-      console.error("n8n responded not-ok", { status: res.status, data });
-      // Update blast job status to failed
       await prisma.blastJob.update({
         where: { id: blastJob.id },
         data: { status: 'FAILED' }
       });
-      // Forward n8n's status instead of masking as 500
       return NextResponse.json(
-        { error: data?.message || data?.error || data?.raw || "n8n error" },
+        { error: data?.message || data?.error || "n8n error" },
         { status: res.status }
       );
     }
 
     return NextResponse.json({ 
       message: "Blast queued", 
-      processed: recipients.length,
-      n8nResponse: data,
+      processed: members.length,
       jobId: blastJob.id
     });
   } catch (e: any) {

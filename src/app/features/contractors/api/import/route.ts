@@ -35,15 +35,70 @@ const toInt = (v: any): number | undefined => {
 };
 
 const parseMaybeDate = (v: any): Date | undefined => {
-  if (v === null || v === undefined || v === "") return undefined;
+  if (v == null || v === "" || v === "-" || v?.toString().trim().toLowerCase().includes("no form")) {
+    return undefined;
+  }
+
+  // Handle Excel serial date (number)
   if (typeof v === "number") {
-    // Excel serial date (1900 system)
     const epoch = new Date(Date.UTC(1899, 11, 30));
     const date = new Date(epoch.getTime() + v * 86400000);
     return isNaN(date.getTime()) ? undefined : date;
   }
-  const d = new Date(v);
-  return isNaN(d.getTime()) ? undefined : d;
+
+  // Convert to string and clean up
+  let str = String(v).trim();
+
+  // Remove leading membership numbers (digits + optional space)
+  // e.g., "638 25/02/2015" → "25/02/2015"
+  str = str.replace(/^\d+\s*/, "");
+
+  // Remove trailing non-date garbage: e.g., "(COPY CERT - 512)" → keep only date part
+  str = str.split(/\s|\(|\)/)[0].trim();
+
+  // Handle year-only: e.g., "2015" → Jan 1, 2015
+  if (/^\d{4}$/.test(str)) {
+    const year = parseInt(str, 10);
+    if (year >= 1900 && year <= 2100) {
+      return new Date(year, 0, 1);
+    }
+  }
+
+  // Try common date patterns
+  const patterns = [
+    /^(\d{1,2})[/\-](\d{1,2})[/\-](\d{2})$/,     // DD/MM/YY or MM/DD/YY
+    /^(\d{1,2})[/\-](\d{1,2})[/\-](\d{4})$/,    // DD/MM/YYYY
+    /^(\d{4})[/\-](\d{1,2})[/\-](\d{1,2})$/,    // YYYY-MM-DD
+  ];
+
+  for (const regex of patterns) {
+    const match = str.match(regex);
+    if (match) {
+      let [, a, b, c] = match;
+      let year, month, day;
+
+      // Heuristic: if year is 2-digit, assume DD/MM/YY (common in MY)
+      if (c.length === 2) {
+        day = parseInt(a, 10);
+        month = parseInt(b, 10) - 1;
+        year = parseInt(c, 10);
+        if (year < 30) year += 2000;
+        else if (year < 100) year += 1900;
+      } else {
+        // Assume DD/MM/YYYY for 4-digit year in Sarawak context
+        day = parseInt(a, 10);
+        month = parseInt(b, 10) - 1;
+        year = parseInt(c, 10);
+      }
+
+      const date = new Date(year, month, day);
+      if (!isNaN(date.getTime())) {
+        return date;
+      }
+    }
+  }
+
+  return undefined;
 };
 
 const isAllEmpty = (o: Record<string, any>) =>
@@ -56,9 +111,8 @@ const norm = (s: any) =>
 
 // Map header labels -> fields in your Prisma model
 const targets: Record<string, string[]> = {
-  name: ["name", "membername", "applicantname"],
+  name: ["name", "membername", "applicantname", "fullname"],
   gender: ["gender", "sex"],
-  age: ["age"],
   nationalId: [
     "id",
     "idno",
@@ -70,6 +124,7 @@ const targets: Record<string, string[]> = {
     "identificationno",
     "nationalid",
   ],
+  age: ["age"],
   membershipDate: [
     "dateofmembership",
     "membershipdate",
@@ -77,26 +132,35 @@ const targets: Record<string, string[]> = {
     "joineddate",
     "memberfrom",
     "membernodateofmembership",
+    "memberno/dateofmembership",
   ],
-  companyRegNo: [
-    "businessregistrationno",
-    "companyregno",
-    "businessregno",
-    "registrationno",
+  companyLicenseNo: [
+    "companylicenseno",
+    "companylicense",
+    "companyno",
+    "license",
+    "licence",
+    "company license no",
+    "companylicence",
+    "companylicenseno.",
+  ],
+  companyName: [
+    "companyname",
+    "company name",
   ],
   businessAddress: [
+    "address (business)",
     "businessaddress",
-    "registeredaddress",
     "addressbusiness",
-    "addressbusinesspostal", // Add the combined header
+    "registeredaddress",
   ],
   postalAddress: [
+    "address (postal)",
     "postaladdress",
     "correspondenceaddress",
-    "addressbusinesspostal", // Add the combined header
   ],
-  email: ["email", "emailaddress", "contactemail"],
   officePhone: [
+    "contact no: office",
     "contactnooffice",
     "homeoffice",
     "officephone",
@@ -105,24 +169,40 @@ const targets: Record<string, string[]> = {
     "phone",
   ],
   mobilePhone: [
+    "contact no: hp",
     "contactnohp",
     "hp",
     "mobile",
     "mobilephone",
     "contacthp",
   ],
-  fax: ["faxno", "fax", "contactfax"],
-  website: ["officialwebsite", "website", "companywebsite"],
-  companyName: ["companyname"],
-  companyLicense: [
-    "companylicense",
-    "companylicence",
-    "companylicenseno",
-    "licence",
-    "license",
+  fax: [
+    "fax no",
+    "faxno",
+    "fax",
+    "contactfax",
   ],
-  region: ["region", "area", "state", "division", "hometown", "district"],
+  email: [
+    "email",
+    "emailaddress",
+    "contactemail",
+  ],
+  website: [
+    "official website",
+    "officialwebsite",
+    "website",
+    "companywebsite",
+  ],
+  region: [
+    "region",
+    "area",
+    "state",
+    "division",
+    "hometown",
+    "district",
+  ],
   coreBusiness: [
+    "core business (category)",
     "corebusiness",
     "corebusinesscategory",
     "natureofbusiness",
@@ -132,13 +212,20 @@ const targets: Record<string, string[]> = {
     "subindustry",
   ],
   industryType: [
+    "type of industry",
     "typeofindustry",
     "industrytype",
     "industry",
     "mainindustry",
     "subindustry",
   ],
-  status: ["status", "memberstatus", "remarks", "note"],
+  status: [
+    "status",
+    "memberstatus",
+    "remarks",
+    "note",
+    "membership status",
+  ],
 };
 
 // find header row index in AoA by matching at least 3 target columns
@@ -291,30 +378,6 @@ export async function POST(req: Request) {
             obj.status = toStatus(val);
             break;
           // Handle the combined address field
-          case "businessAddress":
-          case "postalAddress": {
-            const addressText = toText(val);
-            if (addressText) {
-              const parsedAddresses = parseCombinedAddress(addressText);
-              
-              // Only set if not already set by another field
-              if (field === "businessAddress" && !obj.businessAddress) {
-                obj.businessAddress = parsedAddresses.business;
-              }
-              if (field === "postalAddress" && !obj.postalAddress) {
-                obj.postalAddress = parsedAddresses.postal;
-              }
-              
-              // Fallback: if one wasn't parsed, use the other
-              if (!obj.businessAddress && obj.postalAddress) {
-                obj.businessAddress = obj.postalAddress;
-              }
-              if (!obj.postalAddress && obj.businessAddress) {
-                obj.postalAddress = obj.businessAddress;
-              }
-            }
-            break;
-          }
           default:
             obj[field] = toText(val);
         }

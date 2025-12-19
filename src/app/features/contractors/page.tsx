@@ -109,7 +109,7 @@ export default function ContractorsPage() {
         : "",
   },
   { field: "companyName", headerName: "COMPANY NAME", flex: 1.5, minWidth: 200 },
-  { field: "companyLicense", headerName: "COMPANY LICENSE NO", flex: 1.5, minWidth: 180 },
+  { field: "companyLicenseNo", headerName: "COMPANY LICENSE NO", flex: 1.5, minWidth: 180 },
   
   {
   field: "addressEmail", // you can keep this field name for compatibility

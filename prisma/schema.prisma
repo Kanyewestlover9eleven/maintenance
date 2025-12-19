@@ -16,31 +16,31 @@ enum MemberStatus {
 }
 
 model Contractor {
-  id                Int           @id @default(autoincrement())
-  name              String?
-  gender            String?
-  age               Int?
-  nationalId        String?
-  membershipDate    DateTime?
-  companyName       String?       // ✅ ADD THIS LINE
-  companyRegNo      String?       
-  businessAddress   String?       
-  postalAddress     String?       
-  email             String?       
-  officePhone       String?       
-  mobilePhone       String?       
-  fax               String?       
-  website           String?       
-  companyLicense    String?
-  addressEmail      String?       
-  contactFax        String?       
-  region            String?
-  coreBusiness      String?
-  industryType      String?
-  status            MemberStatus  @default(ACTIVE)
-  registrations     Registration[]
-  createdAt         DateTime      @default(now())
-  updatedAt         DateTime      @updatedAt
+  id                   Int      @id @default(autoincrement())
+  name                 String?
+  gender               String?       // "Gender"
+  nationalId           String?       // "ID NO"
+  age                  Int?          // "AGE"
+  membershipDate       DateTime?     // "MEMBER NO/ DATE OF MEMBERSHIP"
+  companyLicenseNo     String?       // "COMPANY LICENSE NO"
+  companyName          String?       // "COMPANY NAME"
+  businessAddress      String?       // "ADDRESS (BUSINESS)"
+  postalAddress        String?       // "ADDRESS (POSTAL)"
+  officePhone          String?       // "CONTACT NO: OFFICE"
+  mobilePhone          String?       // "CONTACT NO: HP"
+  fax                  String?       // "FAX NO"
+  email                String?       // "EMAIL"
+  website              String?       // "OFFICIAL WEBSITE"
+  region               String?       // "REGION"
+  coreBusiness         String?       // "CORE BUSINESS (CATEGORY)"
+  industryType         String?       // "TYPE OF INDUSTRY"
+  status               MemberStatus  @default(ACTIVE)  // "Status"
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+
+  registrations        Registration[]
+
+  @@map("contractor")
 }
 
 model Audience {

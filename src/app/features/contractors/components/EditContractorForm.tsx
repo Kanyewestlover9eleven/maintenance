@@ -89,7 +89,7 @@ export default function EditContractorForm({
       mobilePhone: contractor.mobilePhone ?? "",
       fax: contractor.fax ?? "",
       website: contractor.website ?? "",
-      companyLicense: contractor.companyLicense ?? "",
+      companyLicense: contractor.companyLicenseNo ?? "",
       region: contractor.region ?? "",
       coreBusiness: contractor.coreBusiness ?? "",
       industryType: contractor.industryType ?? "",

@@ -1,506 +1,388 @@
 // src/features/reports/page.tsx
 "use client";
-export const dynamic = "force-dynamic";
-
-import { useMemo, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState, useEffect, JSXElementConstructor, Key, ReactElement, ReactNode, ReactPortal } from "react";
+import { useQuery } from "@tanstack/react-query";
 import {
   Typography,
   Paper,
   Box,
   Button,
   TextField,
-  MenuItem,
-  Select,
   FormControl,
   InputLabel,
-  Chip,
-  Divider,
-  Tooltip,
-  Stack,
+  Select,
+  MenuItem,
 } from "@mui/material";
-import {
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip as RechartsTooltip, // Renamed import to avoid conflict with MUI Tooltip
-  PieChart,
-  Pie,
-  Cell,
-  LineChart,
-  Line,
-  Legend,
-  RadarChart,
-  Radar,
-  PolarAngleAxis,
-  PolarGrid,
-} from "recharts";
+import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from "recharts";
 
-// Define types for API responses
-type AggRow = {
-  label: string;
-  count: number;
-  totalAge?: number; // For calculating average age per group
-};
-type TSRow = { date: string; count: number };
-type OverviewData = {
+// Types
+type SummaryData = {
   totalMembers: number;
-  newRegistrations: number;
-  activeCount: number;
-  inactiveCount: number;
-  deceasedCount: number;
+  activeMembers: number;
   avgAge: number;
   topRegion: string;
   topIndustry: string;
 };
 
-const COLORS = ["#6366F1", "#10B981", "#F59E0B", "#EF4444", "#8B5CF6", "#3B82F6", "#14B8A6", "#F472B6"];
-const fmt = (n: number) => n.toLocaleString();
-const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
-
-const todayStr = new Date().toISOString().slice(0, 10);
-const ytdStr = new Date(new Date().getFullYear(), 0, 1).toISOString().slice(0, 10);
+type BreakdownItem = { label: string; count: number };
 
 export default function ReportsFeaturePage() {
-  const qc = useQueryClient();
+  // Date range (default: last 2 years)
+  const today = new Date().toISOString().slice(0, 10);
+  const twoYearsAgo = new Date(new Date().setFullYear(new Date().getFullYear() - 2)).toISOString().slice(0, 10);
 
-  // Controls
-  const [from, setFrom] = useState<string>(ytdStr);
-  const [to, setTo] = useState<string>(todayStr);
-  const [groupBy, setGroupBy] = useState<"region" | "industryType" | "gender" | "status">("region");
-  const [chart, setChart] = useState<"bar" | "pie">("bar");
-  const [granularity, setGranularity] = useState<"day" | "month" | "year">("month");
+  const [from, setFrom] = useState<string>(twoYearsAgo);
+  const [to, setTo] = useState<string>(today);
+  const [region, setRegion] = useState<string>("");
+  const [industry, setIndustry] = useState<string>("");
 
-  // Filters
-  const [status, setStatus] = useState<string[]>([]);
-  const [gender, setGender] = useState<string[]>([]);
-  const [region, setRegion] = useState<string[]>([]);
-  const [industry, setIndustry] = useState<string[]>([]);
-
-  const qs = useMemo(() => {
-    const p = new URLSearchParams();
-    if (from) p.set("from", from);
-    if (to) p.set("to", to);
-    p.set("groupBy", groupBy);
-    if (status.length) p.set("status", status.join(","));
-    if (gender.length) p.set("gender", gender.join(","));
-    if (region.length) p.set("region", region.join(","));
-    if (industry.length) p.set("industryType", industry.join(","));
-    return p.toString();
-  }, [from, to, groupBy, status, gender, region, industry]);
-
-  // Fetch enhanced overview data
-  const { data: overview, isLoading: overviewLoading } = useQuery<OverviewData>({
-    queryKey: ["report-overview", from, to],
-    queryFn: () =>
-      fetch(`/api/reports/overview?from=${from}&to=${to}`).then((r) => r.json()).then((j) => j.data),
-  });
-
-  // Fetch detailed aggregate data
-  const { data: agg = [], isLoading: aggLoading } = useQuery<AggRow[]>({
-    queryKey: ["report-aggregate", qs],
-    queryFn: () =>
-      fetch(`/api/reports/aggregate?${qs}`).then((r) => r.json()).then((j) => j.data),
-  });
-
-  // Fetch time series data
-  const { data: ts = [], isLoading: tsLoading } = useQuery<TSRow[]>({
-    queryKey: ["report-timeseries", from, to, granularity],
+  // Fetch summary (KPIs)
+  const { data: summary, isLoading: loadingSummary } = useQuery<SummaryData>({
+    queryKey: ["report-summary", from, to, region, industry],
     queryFn: () =>
       fetch(
-        `/api/reports/timeseries?from=${from}&to=${to}&granularity=${granularity}`
+        `/api/reports/overview?from=${from}&to=${to}${
+          region ? `&region=${encodeURIComponent(region)}` : ""
+        }${industry ? `&industryType=${encodeURIComponent(industry)}` : ""}`
       )
         .then((r) => r.json())
         .then((j) => j.data),
   });
 
-  // Derived Metrics
-  const total = useMemo(() => agg.reduce((s, a) => s + (a?.count ?? 0), 0), [agg]);
-  const top = useMemo(() => agg.slice().sort((a, b) => b.count - a.count)[0], [agg]);
+  // Fetch region breakdown
+  const { data: regions = [], isLoading: loadingRegions } = useQuery<BreakdownItem[]>({
+    queryKey: ["report-regions", from, to, region, industry],
+    queryFn: () =>
+      fetch(
+        `/api/reports/aggregate?groupBy=region&from=${from}&to=${to}${
+          region ? `&region=${encodeURIComponent(region)}` : ""
+        }${industry ? `&industryType=${encodeURIComponent(industry)}` : ""}`
+      )
+        .then((r) => r.json())
+        .then((j) => j.data),
+  });
 
-  // Calculate average age per group
-  const withAvgAge = useMemo(() => {
-    return agg.map((item) => ({
-      ...item,
-      avgAge: item.totalAge && item.count ? (item.totalAge / item.count).toFixed(1) : "N/A",
-    }));
-  }, [agg]);
+  // Fetch industry breakdown
+  const { data: industries = [], isLoading: loadingIndustries } = useQuery<BreakdownItem[]>({
+    queryKey: ["report-industries", from, to, region, industry],
+    queryFn: () =>
+      fetch(
+        `/api/reports/aggregate?groupBy=industryType&from=${from}&to=${to}${
+          region ? `&region=${encodeURIComponent(region)}` : ""
+        }${industry ? `&industryType=${encodeURIComponent(industry)}` : ""}`
+      )
+        .then((r) => r.json())
+        .then((j) => j.data),
+  });
 
-  // Refresh function
-  const refresh = () => {
-    qc.invalidateQueries({ queryKey: ["report-overview"] });
-    qc.invalidateQueries({ queryKey: ["report-aggregate"] });
-    qc.invalidateQueries({ queryKey: ["report-timeseries"] });
-  };
-
-  // Reset filters
   const resetFilters = () => {
-    setFrom(ytdStr);
-    setTo(todayStr);
-    setGroupBy("region");
-    setChart("bar");
-    setGranularity("month");
-    setStatus([]);
-    setGender([]);
-    setRegion([]);
-    setIndustry([]);
-    refresh();
+    setFrom(twoYearsAgo);
+    setTo(today);
+    setRegion("");
+    setIndustry("");
   };
+
+  const isLoading = loadingSummary || loadingRegions || loadingIndustries;
+
+  // Fetch region/industry filters for dropdowns (optional but nice)
+  const { data: allRegions = [], isLoading: loadingAllRegions } = useQuery<string[]>({
+    queryKey: ["all-regions"],
+    queryFn: () =>
+      fetch("/api/reports/aggregate?groupBy=region")
+        .then((r) => r.json())
+        .then((j) => j.data.map((d: any) => d.label)),
+  });
+
+  const { data: allIndustries = [], isLoading: loadingAllIndustries } = useQuery<string[]>({
+    queryKey: ["all-industries"],
+    queryFn: () =>
+      fetch("/api/reports/aggregate?groupBy=industryType")
+        .then((r) => r.json())
+        .then((j) => j.data.map((d: any) => d.label)),
+  });
 
   return (
-    <Box className="space-y-6" sx={{ p: 3 }}>
-      {/* Page Header */}
-      <Box className="flex items-center justify-between py-2">
-        <Typography variant="h4" fontWeight="bold">
-          Membership Analytics Dashboard
+    <Box sx={{ p: 3 }}>
+      {/* Header */}
+      <Box className="flex items-center justify-between py-4">
+        <Typography variant="h4" fontWeight="bold" color="white">
+          Reports
         </Typography>
-        <div className="flex gap-2">
-          <Button
-            variant="outlined"
-            size="small"
-            onClick={resetFilters}
-            sx={{ textTransform: "none" }}
-          >
+        <Box display="flex" gap={2}>
+          <Button variant="outlined" size="small" onClick={resetFilters}>
             Reset
           </Button>
           <Button
             variant="contained"
-            size="small"
-            onClick={() => window.open(`/api/reports/export?${qs}`, "_blank")}
-            sx={{
-              textTransform: "none",
-              bgcolor: "success.main",
-              "&:hover": { bgcolor: "success.dark" },
-            }}
+            color="success"
+            onClick={() =>
+              window.open(
+                `/api/reports/export?from=${from}&to=${to}${
+                  region ? `&region=${encodeURIComponent(region)}` : ""
+                }${industry ? `&industryType=${encodeURIComponent(industry)}` : ""}`,
+                "_blank"
+              )
+            }
           >
-            Export Full Report
+            Export Report
           </Button>
-        </div>
+        </Box>
       </Box>
 
-      {/* KPI Summary Cards - Now More Informative */}
-      <Stack direction={{ xs: 'column', md: 'row' }} spacing={3}>
-        <Paper variant="outlined" sx={{ p: 3, borderRadius: 2, textAlign: 'center', boxShadow: 1, flex: 1 }}>
-          <Typography variant="subtitle2" color="text.secondary" gutterBottom>
-            Total Members
-          </Typography>
-          <Typography variant="h3" fontWeight="bold" color="primary.main">
-            {fmt(overview?.totalMembers || 0)}
-          </Typography>
-          <Typography variant="caption" color="text.secondary">
-            {overview?.newRegistrations || 0} new this period
-          </Typography>
-        </Paper>
-        <Paper variant="outlined" sx={{ p: 3, borderRadius: 2, textAlign: 'center', boxShadow: 1, flex: 1 }}>
-          <Typography variant="subtitle2" color="text.secondary" gutterBottom>
-            Active Members
-          </Typography>
-          <Typography variant="h3" fontWeight="bold" color="success.main">
-            {fmt(overview?.activeCount || 0)}
-          </Typography>
-          <Typography variant="caption" color="text.secondary">
-            {pct((overview?.activeCount || 0) / (overview?.totalMembers || 1))} of total
-          </Typography>
-        </Paper>
-        <Paper variant="outlined" sx={{ p: 3, borderRadius: 2, textAlign: 'center', boxShadow: 1, flex: 1 }}>
-          <Typography variant="subtitle2" color="text.secondary" gutterBottom>
-            Average Age
-          </Typography>
-          <Typography variant="h3" fontWeight="bold" color="warning.main">
-            {overview?.avgAge?.toFixed(1) || "—"}
-          </Typography>
-          <Typography variant="caption" color="text.secondary">
-            Across all members
-          </Typography>
-        </Paper>
-        <Paper variant="outlined" sx={{ p: 3, borderRadius: 2, textAlign: 'center', boxShadow: 1, flex: 1 }}>
-          <Typography variant="subtitle2" color="text.secondary" gutterBottom>
-            Top Region
-          </Typography>
-          <Typography variant="h4" fontWeight="bold">
-            {overview?.topRegion || "—"}
-          </Typography>
-          <Typography variant="caption" color="text.secondary">
-            {overview?.topIndustry || "—"} is top industry
-          </Typography>
-        </Paper>
-      </Stack>
+      {/* Filters - Clean, Compact, Properly Aligned */}
+<Paper
+  variant="outlined"
+  sx={{
+    p: 2,
+    mb: 4,
+    background: "rgba(255,255,255,0.02)",
+    border: "1px solid rgba(255,255,255,0.08)",
+  }}
+>
+  <Typography variant="subtitle1" fontWeight="bold" color="text.secondary" gutterBottom>
+    Filter Membership Data
+  </Typography>
 
-      {/* Filter Panel */}
-      <Paper variant="outlined" sx={{ p: 3, borderRadius: 2, boxShadow: 1 }}>
-        <Typography variant="h6" fontWeight="bold" gutterBottom>
-          Filter Options
+  {/* Date Range Row */}
+  <Box
+    display="grid"
+    gridTemplateColumns={{ xs: "1fr", sm: "1fr 1fr" }}
+    gap={2}
+    sx={{
+      mb: 2,
+      pb: 2,
+      borderBottom: "1px solid rgba(255,255,255,0.08)",
+    }}
+  >
+    <TextField
+      label="From"
+      type="date"
+      value={from}
+      onChange={(e) => setFrom(e.target.value)}
+      InputLabelProps={{ shrink: true }}
+      size="small"
+      sx={{
+        input: { color: "white" },
+        "& .MuiOutlinedInput-root": {
+          "& fieldset": { borderColor: "rgba(255,255,255,0.2)" },
+          "&:hover fieldset": { borderColor: "rgba(255,255,255,0.4)" },
+        },
+      }}
+    />
+    <TextField
+      label="To"
+      type="date"
+      value={to}
+      onChange={(e) => setTo(e.target.value)}
+      InputLabelProps={{ shrink: true }}
+      size="small"
+      sx={{
+        input: { color: "white" },
+        "& .MuiOutlinedInput-root": {
+          "& fieldset": { borderColor: "rgba(255,255,255,0.2)" },
+          "&:hover fieldset": { borderColor: "rgba(255,255,255,0.4)" },
+        },
+      }}
+    />
+  </Box>
+
+  {/* Region & Industry Row */}
+  <Box
+    display="grid"
+    gridTemplateColumns={{ xs: "1fr", sm: "1fr 1fr" }}
+    gap={2}
+    sx={{
+      "& .MuiFormControl-root": {
+        "& .MuiInputLabel-root": {
+          color: "text.secondary",
+          fontSize: "0.875rem",
+          // 👇 Force shrink when value exists
+          transform: "translate(14px, -9px) scale(0.75)",
+          "&.Mui-focused": {
+            transform: "translate(14px, -9px) scale(0.75)",
+          },
+          "&.Mui-shrink": {
+            transform: "translate(14px, -9px) scale(0.75)",
+          },
+        },
+        "& .MuiSelect-select": {
+          color: "white",
+          fontSize: "0.875rem",
+          py: 0.75,
+        },
+        "& .MuiOutlinedInput-notchedOutline": {
+          borderColor: "rgba(255,255,255,0.2)",
+        },
+        "&:hover .MuiOutlinedInput-notchedOutline": {
+          borderColor: "rgba(255,255,255,0.4)",
+        },
+      },
+    }}
+  >
+    <FormControl size="small">
+      <InputLabel
+        htmlFor="region-select"
+        sx={{
+          // 👇 Always force shrink if value exists
+          ...(region && { transform: "translate(14px, -9px) scale(0.75)" }),
+        }}
+      >
+        Region
+      </InputLabel>
+      <Select
+        id="region-select"
+        value={region}
+        onChange={(e) => setRegion(e.target.value as string)}
+        label="Region"
+        displayEmpty
+        MenuProps={{
+          PaperProps: {
+            sx: {
+              bgcolor: "rgba(30, 30, 50, 0.9)",
+              color: "white",
+              "& .MuiMenuItem-root": {
+                "&:hover": { bgcolor: "rgba(255,255,255,0.1)" },
+              },
+            },
+          },
+        }}
+      >
+        <MenuItem value="">All Regions</MenuItem>
+        {regions
+          .filter((r: BreakdownItem) => r.label && !["Unknown", "Other"].includes(r.label))
+          .map((r: BreakdownItem) => (
+            <MenuItem key={r.label} value={r.label}>
+              {r.label} ({r.count})
+            </MenuItem>
+          ))}
+      </Select>
+    </FormControl>
+
+    <FormControl size="small">
+      <InputLabel
+        htmlFor="industry-select"
+        sx={{
+          // 👇 Always force shrink if value exists
+          ...(industry && { transform: "translate(14px, -9px) scale(0.75)" }),
+        }}
+      >
+        Industry
+      </InputLabel>
+      <Select
+        id="industry-select"
+        value={industry}
+        onChange={(e) => setIndustry(e.target.value as string)}
+        label="Industry"
+        displayEmpty
+        MenuProps={{
+          PaperProps: {
+            sx: {
+              bgcolor: "rgba(30, 30, 50, 0.9)",
+              color: "white",
+              "& .MuiMenuItem-root": {
+                "&:hover": { bgcolor: "rgba(255,255,255,0.1)" },
+              },
+            },
+          },
+        }}
+      >
+        <MenuItem value="">All Industries</MenuItem>
+        {industries
+          .filter((i: BreakdownItem) => i.label && !["Unknown", "Other"].includes(i.label))
+          .slice(0, 10)
+          .map((i: BreakdownItem) => (
+            <MenuItem key={i.label} value={i.label}>
+              {i.label} ({i.count})
+            </MenuItem>
+          ))}
+      </Select>
+    </FormControl>
+  </Box>
+</Paper>
+
+      {/* Key Metrics */}
+      <Paper variant="outlined" sx={{ p: 3, mb: 4, background: "rgba(255,255,255,0.02)" }}>
+        <Typography variant="h6" fontWeight="bold" color="text.secondary" gutterBottom>
+          Overview
         </Typography>
-        <Stack spacing={3}>
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={3}>
-            <TextField
-              label="Start Date"
-              type="date"
-              value={from}
-              onChange={(e) => setFrom(e.target.value)}
-              InputLabelProps={{ shrink: true }}
-              fullWidth
-              size="small"
-            />
-            <TextField
-              label="End Date"
-              type="date"
-              value={to}
-              onChange={(e) => setTo(e.target.value)}
-              InputLabelProps={{ shrink: true }}
-              fullWidth
-              size="small"
-            />
-            <FormControl fullWidth size="small">
-              <InputLabel>Group By</InputLabel>
-              <Select
-                value={groupBy}
-                onChange={(e) => setGroupBy(e.target.value as any)}
-                label="Group By"
-              >
-                <MenuItem value="region">Region</MenuItem>
-                <MenuItem value="industryType">Industry</MenuItem>
-                <MenuItem value="gender">Gender</MenuItem>
-                <MenuItem value="status">Status</MenuItem>
-              </Select>
-            </FormControl>
-            <FormControl fullWidth size="small">
-              <InputLabel>Display As</InputLabel>
-              <Select
-                value={chart}
-                onChange={(e) => setChart(e.target.value as any)}
-                label="Display As"
-              >
-                <MenuItem value="bar">Bar Chart</MenuItem>
-                <MenuItem value="pie">Pie Chart</MenuItem>
-              </Select>
-            </FormControl>
-          </Stack>
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={3} alignItems="end">
-            <FormControl fullWidth size="small">
-              <InputLabel>Time Interval</InputLabel>
-              <Select
-                value={granularity}
-                onChange={(e) => setGranularity(e.target.value as any)}
-                label="Time Interval"
-              >
-                <MenuItem value="day">Daily</MenuItem>
-                <MenuItem value="month">Monthly</MenuItem>
-                <MenuItem value="year">Yearly</MenuItem>
-              </Select>
-            </FormControl>
-            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-              <Tooltip title="Show data from the start of this month to today">
-                <Button
-                  size="small"
-                  variant={
-                    from === new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().slice(0, 10)
-                      ? "contained"
-                      : "outlined"
-                  }
-                  onClick={() => {
-                    const d = new Date();
-                    const mStart = new Date(d.getFullYear(), d.getMonth(), 1).toISOString().slice(0, 10);
-                    setFrom(mStart);
-                    setTo(todayStr);
-                  }}
-                  sx={{ textTransform: "none" }}
-                >
-                  This Month
-                </Button>
-              </Tooltip>
-              <Tooltip title="Show data from January 1st to today">
-                <Button
-                  size="small"
-                  variant={from === ytdStr && to === todayStr ? "contained" : "outlined"}
-                  onClick={() => { setFrom(ytdStr); setTo(todayStr); }}
-                  sx={{ textTransform: "none" }}
-                >
-                  Year to Date
-                </Button>
-              </Tooltip>
-              <Tooltip title="Show all available data">
-                <Button
-                  size="small"
-                  variant={!from && !to ? "contained" : "outlined"}
-                  onClick={() => { setFrom(""); setTo(""); }}
-                  sx={{ textTransform: "none" }}
-                >
-                  All Time
-                </Button>
-              </Tooltip>
-              <Button size="small" variant="outlined" onClick={refresh} sx={{ textTransform: "none" }}>
-                Refresh
-              </Button>
-            </Stack>
-          </Stack>
-          <Stack direction={{ xs: 'column', md: 'row' }} spacing={3}>
-            <TagInput
-              label="Filter by Status"
-              value={status}
-              onChange={setStatus}
-              placeholder="e.g., ACTIVE, INACTIVE"
-            />
-            <TagInput
-              label="Filter by Region"
-              value={region}
-              onChange={setRegion}
-              placeholder="e.g., Kuching, Miri"
-            />
-            <TagInput
-              label="Filter by Industry"
-              value={industry}
-              onChange={setIndustry}
-              placeholder="e.g., Construction, Oil & Gas"
-            />
-          </Stack>
-        </Stack>
+        {isLoading ? (
+          <Typography color="text.secondary">Loading...</Typography>
+        ) : (
+          <Box display="grid" gridTemplateColumns={{ xs: "1fr", sm: "repeat(2, 1fr)", md: "repeat(5, 1fr)" }} gap={2} mt={2}>
+            <MetricCard label="Total Members" value={summary?.totalMembers || 0} color="#6366F1" />
+            <MetricCard label="Active" value={summary?.activeMembers || 0} color="#10B981" />
+            <MetricCard label="Avg Age" value={summary?.avgAge ? summary.avgAge.toFixed(1) : "—"} color="#F59E0B" />
+            <MetricCard label="Top Region" value={summary?.topRegion || "—"} color="#EF4444" />
+            <MetricCard label="Top Industry" value={summary?.topIndustry || "—"} color="#8B5CF6" />
+          </Box>
+        )}
       </Paper>
 
-      {/* Charts Section */}
-      <Stack spacing={3}>
-        <Stack direction={{ xs: 'column', lg: 'row' }} spacing={3} height={{ lg: 480 }}>
-          {/* Aggregate Chart */}
-          <Paper variant="outlined" sx={{ p: 3, borderRadius: 2, boxShadow: 1, flex: 1 }}>
-            <Typography variant="h6" fontWeight="bold" gutterBottom>
-              Data Breakdown by {groupBy.charAt(0).toUpperCase() + groupBy.slice(1)}
-            </Typography>
-            {aggLoading ? (
-              <Typography>Loading chart data...</Typography>
-            ) : agg.length === 0 ? (
-              <Typography color="text.secondary">No data matches your current filters.</Typography>
-            ) : chart === "bar" ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={withAvgAge} margin={{ top: 20, right: 30, left: 20, bottom: 60 }}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="label" angle={-45} textAnchor="end" height={80} />
-                  <YAxis yAxisId="left" orientation="left" stroke="#6366F1" label={{ value: 'Count', position: 'insideLeft', angle: -90, offset: 10 }} />
-                  <YAxis yAxisId="right" orientation="right" stroke="#F59E0B" label={{ value: 'Avg Age', position: 'insideRight', angle: 90, offset: 10 }} />
-                  <RechartsTooltip formatter={(value, name) => name === 'avgAge' ? `${value} years` : fmt(value as number)} />
-                  <Legend />
-                  <Bar yAxisId="left" dataKey="count" name="Count" fill="#6366F1" />
-                  <Line yAxisId="right" type="monotone" dataKey="avgAge" name="Average Age" stroke="#F59E0B" strokeWidth={2} dot={false} />
-                </BarChart>
-              </ResponsiveContainer>
-            ) : (
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={agg}
-                    dataKey="count"
-                    nameKey="label"
-                    cx="50%"
-                    cy="50%"
-                    outerRadius={100}
-                    // --- CORRECTED LABEL FUNCTION ---
-                    label={(entry) => `${entry.label} (${pct(entry.percent ?? 0)})`}
-                    // --- END CORRECTED LABEL FUNCTION ---
-                  >
-                    {agg.map((_, i) => (
-                      <Cell key={`cell-${i}`} fill={COLORS[i % COLORS.length]} />
-                    ))}
-                  </Pie>
-                  <RechartsTooltip formatter={(value) => fmt(value as number)} />
-                </PieChart>
-              </ResponsiveContainer>
-            )}
-          </Paper>
-          {/* Time Series Chart */}
-          <Paper variant="outlined" sx={{ p: 3, borderRadius: 2, boxShadow: 1, flex: 1 }}>
-            <Typography variant="h6" fontWeight="bold" gutterBottom>
-              Registration Trends
-            </Typography>
-            {tsLoading ? (
-              <Typography>Loading trend data...</Typography>
-            ) : ts.length === 0 ? (
-              <Typography color="text.secondary">No registrations recorded in this period.</Typography>
-            ) : (
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={ts}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="date" />
-                  <YAxis allowDecimals={false} />
-                  <RechartsTooltip formatter={(value) => `${fmt(value as number)} registrations`} />
-                  <Legend />
-                  <Line
-                    type="monotone"
-                    dataKey="count"
-                    name="Registrations"
-                    stroke="#10B981"
-                    strokeWidth={2}
-                    dot={false}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            )}
-          </Paper>
-        </Stack>
+      {/* Charts */}
+      <Box display="grid" gridTemplateColumns={{ xs: "1fr", lg: "1fr 1fr" }} gap={4}>
+        <Paper variant="outlined" sx={{ p: 3, background: "rgba(255,255,255,0.02)" }}>
+          <Typography variant="h6" fontWeight="bold" color="text.secondary" gutterBottom>
+            Regions ({regions.reduce((sum: any, r: { count: any; }) => sum + r.count, 0)} members)
+          </Typography>
+          {isLoading ? (
+            <Typography color="text.secondary">Loading...</Typography>
+          ) : regions.length === 0 ? (
+            <Typography color="text.secondary">No data matches your filters.</Typography>
+          ) : (
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart data={regions.slice(0, 8)}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#444" opacity={0.3} />
+                <XAxis dataKey="label" stroke="#aaa" />
+                <YAxis stroke="#aaa" />
+                <Tooltip cursor={{ fill: "rgba(100,100,255,0.1)" }} />
+                <Bar dataKey="count" fill="#6366F1" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          )}
+        </Paper>
 
-        {/* Additional Insightful Charts */}
-        <Stack direction={{ xs: 'column', lg: 'row' }} spacing={3} height={{ lg: 480 }}>
-          {/* Top Regions Table */}
-          <Paper variant="outlined" sx={{ p: 3, borderRadius: 2, boxShadow: 1, flex: 1 }}>
-            <Typography variant="h6" fontWeight="bold" gutterBottom>
-              Top 10 Categories by Member Count
-            </Typography>
-            <Stack spacing={1} divider={<Divider flexItem />}>
-              {withAvgAge.slice(0, 10).map((item) => (
-                <Box key={item.label} display="flex" justifyContent="space-between" alignItems="center">
-                  <Typography>{item.label}</Typography>
-                  <Stack direction="row" spacing={2}>
-                    <Typography variant="body2" color="text.secondary">{fmt(item.count)} members</Typography>
-                    <Typography variant="body2" color="text.secondary">Avg Age: {item.avgAge}</Typography>
-                  </Stack>
-                </Box>
-              ))}
-            </Stack>
-          </Paper>
-        </Stack>
-      </Stack>
+        <Paper variant="outlined" sx={{ p: 3, background: "rgba(255,255,255,0.02)" }}>
+          <Typography variant="h6" fontWeight="bold" color="text.secondary" gutterBottom>
+            Industries ({industries.reduce((sum: any, i: { count: any; }) => sum + i.count, 0)} members)
+          </Typography>
+          {isLoading ? (
+            <Typography color="text.secondary">Loading...</Typography>
+          ) : industries.length === 0 ? (
+            <Typography color="text.secondary">No data matches your filters.</Typography>
+          ) : (
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart data={industries.slice(0, 8)}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#444" opacity={0.3} />
+                <XAxis dataKey="label" stroke="#aaa" />
+                <YAxis stroke="#aaa" />
+                <Tooltip cursor={{ fill: "rgba(100,100,255,0.1)" }} />
+                <Bar dataKey="count" fill="#10B981" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          )}
+        </Paper>
+      </Box>
     </Box>
   );
 }
 
-function TagInput({
-  label,
-  value,
-  onChange,
-  placeholder,
-}: {
-  label: string;
-  value: string[];
-  onChange: (v: string[]) => void;
-  placeholder?: string;
-}) {
-  const [raw, setRaw] = useState(value.join(", "));
+function MetricCard({ label, value, color }: { label: string; value: string | number; color: string }) {
   return (
-    <div>
-      <TextField
-        label={label}
-        value={raw}
-        onChange={(e) => {
-          const v = e.target.value;
-          setRaw(v);
-          const parts = v
-            .split(",")
-            .map((s) => s.trim())
-            .filter(Boolean);
-          onChange(parts);
-        }}
-        placeholder={placeholder}
-        fullWidth
-        size="small"
-      />
-      {value.length > 0 && (
-        <div className="mt-1 flex flex-wrap gap-1">
-          {value.map((v) => (
-            <Chip key={`${label}-${v}`} label={v} size="small" />
-          ))}
-        </div>
-      )}
-    </div>
+    <Paper
+      variant="outlined"
+      sx={{
+        p: 2.5,
+        textAlign: "center",
+        background: "rgba(255,255,255,0.03)",
+        border: "1px solid rgba(255,255,255,0.1)",
+      }}
+    >
+      <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1 }}>
+        {label}
+      </Typography>
+      <Typography variant="h6" fontWeight="bold" color={color}>
+        {value}
+      </Typography>
+    </Paper>
   );
 }

@@ -19,7 +19,7 @@ export type Contractor = {
   fax: string | null;
   website: string | null;
 
-  companyLicense: string | null;
+  companyLicenseNo: string | null;
   addressEmail: string | null;
   contactFax: string | null;
   region: string | null;

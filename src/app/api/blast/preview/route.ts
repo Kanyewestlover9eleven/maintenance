@@ -1,57 +1,38 @@
 // app/api/blast/preview/route.ts
-import { NextRequest } from 'next/server';
-import { PrismaClient } from '@prisma/client';
+import { NextResponse } from "next/server";
+import { PrismaClient } from "@prisma/client";
+import { cleanRegion, cleanIndustry } from "@/lib/cleanData";
 
-export const runtime = "nodejs";
 const prisma = new PrismaClient();
 
-export async function POST(request: NextRequest) {
+export async function POST(req: Request) {
   try {
-    const { filters } = await request.json();
-    
-    // Build Prisma where clause from filters
-    const where: any = { 
-      status: { not: 'DECEASED' },
-      // ✅ Check BOTH email fields - member must have at least one
-      OR: [
-        { email: { not: null } },
-        { addressEmail: { not: null } }
-      ]
-    };
-    
-    if (filters && Array.isArray(filters)) {
-      filters.forEach(filter => {
-        const { field, operator, value } = filter;
-        if (!field || !value) return;
-        
-        switch (operator) {
-          case 'equals':
-            where[field] = value;
-            break;
-          case 'contains':
-            where[field] = { contains: value, mode: 'insensitive' };
-            break;
-          case 'startsWith':
-            where[field] = { startsWith: value, mode: 'insensitive' };
-            break;
-          case 'endsWith':
-            where[field] = { endsWith: value, mode: 'insensitive' };
-            break;
-          case 'notEquals':
-            where[field] = { not: value };
-            break;
-        }
-      });
+    const { regions = [], industries = [], statuses = [], genders = [] } = await req.json();
+
+    let members = await prisma.contractor.findMany({
+      where: {
+        status: { not: 'DECEASED' },
+        email: { not: null },
+        ...(statuses.length ? { status: { in: statuses as any } } : {}),
+        ...(genders.length ? { gender: { in: genders } } : {}),
+      },
+      select: {
+        id: true,
+        region: true,
+        industryType: true,
+      },
+    });
+
+    if (regions.length) {
+      members = members.filter(m => regions.includes(cleanRegion(m.region)));
     }
-    
-    const count = await prisma.contractor.count({ where });
-    
-    return Response.json({ count });
+    if (industries.length) {
+      members = members.filter(m => industries.includes(cleanIndustry(m.industryType)));
+    }
+
+    return NextResponse.json({ count: members.length });
   } catch (error) {
-    console.error('Error in preview endpoint:', error);
-    return Response.json({ 
-      count: 0,
-      error: 'Failed to fetch member count'
-    }, { status: 500 });
+    console.error("Preview error:", error);
+    return NextResponse.json({ error: "Failed to preview" }, { status: 500 });
   }
 }
