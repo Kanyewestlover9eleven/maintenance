@@ -368,13 +368,14 @@ export default function ContractorsPage() {
         </DialogActions>
       </Dialog>
 
-      {/* Add Modal (as before) */}
+      {/* Add Modal */}
       {isAddOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-40 backdrop-blur-sm">
           <div className="relative bg-[#003554] p-8 rounded-2xl shadow-lg w-11/12 max-w-md max-h-[80vh] overflow-auto">
             <button onClick={() => setAddOpen(false)} className="absolute top-3 right-3 text-gray-200 hover:text-white">
               ✕
             </button>
+            {/* ✅ Removed contractor={undefined} */}
             <AddContractorForm
               onSuccess={() => {
                 setAddOpen(false);

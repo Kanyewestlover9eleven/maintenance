@@ -31,7 +31,6 @@ export async function PATCH(request: Request, { params }: { params: Params }) {
 
   // ✅ Company fields
   if ("companyName" in b) data.companyName = b.companyName ?? null; // ✅ ADD THIS LINE
-  if ("companyRegNo" in b) data.companyRegNo = b.companyRegNo ?? null;
   if ("businessAddress" in b) data.businessAddress = b.businessAddress ?? null;
   if ("postalAddress" in b) data.postalAddress = b.postalAddress ?? null;
   if ("email" in b) data.email = b.email ?? null;
@@ -40,8 +39,7 @@ export async function PATCH(request: Request, { params }: { params: Params }) {
   if ("fax" in b) data.fax = b.fax ?? null;
   if ("website" in b) data.website = b.website ?? null;
 
-  if ("companyLicense" in b) data.companyLicense = b.companyLicense ?? null;
-  if ("addressEmail" in b) data.addressEmail = b.addressEmail ?? null;
+  if ("companyLicenseNo" in b) data.companyLicenseNo = b.companyLicenseNo ?? null;
   if ("contactFax" in b) data.contactFax = b.contactFax ?? null;
   if ("region" in b) data.region = b.region ?? null;
   if ("coreBusiness" in b) data.coreBusiness = b.coreBusiness ?? null;

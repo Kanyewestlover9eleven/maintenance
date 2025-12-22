@@ -2,8 +2,28 @@
 "use client";
 
 import { useState } from "react";
-import { MenuItem, Select, InputLabel, FormControl, TextField, Button, Box, Typography } from "@mui/material";
-import { MemberStatus } from "../types"; // Ensure path is correct
+import {
+  MenuItem,
+  Select,
+  InputLabel,
+  FormControl,
+  TextField,
+  Button,
+  Box,
+  Typography,
+} from "@mui/material";
+import { MemberStatus } from "../types";
+
+// Reusable field style to reduce duplication
+const fieldSx = {
+  "& .MuiOutlinedInput-root": {
+    backgroundColor: "rgba(255,255,255,0.04)",
+    "&:hover fieldset": { borderColor: "rgba(255,255,255,0.24)" },
+    "&.Mui-focused fieldset": { borderColor: "primary.main" },
+  },
+  "& .MuiInputLabel-root": { color: "rgba(255,255,255,0.7)" },
+  "& .MuiOutlinedInput-input": { color: "white" },
+};
 
 export default function AddContractorForm({ onSuccess }: { onSuccess?: () => void }) {
   const [form, setForm] = useState({
@@ -12,23 +32,22 @@ export default function AddContractorForm({ onSuccess }: { onSuccess?: () => voi
     age: "",
     nationalId: "",
     membershipDate: "",
-    companyName: "", // NEW: Added from Excel
-    companyRegNo: "", // NEW: Added from Excel
-    businessAddress: "", // NEW: Added from Excel
-    postalAddress: "", // NEW: Added from Excel
-    email: "", // NEW: Added from Excel
-    officePhone: "", // NEW: Added from Excel
-    mobilePhone: "", // NEW: Added from Excel
-    fax: "", // NEW: Added from Excel
-    website: "", // NEW: Added from Excel
-    companyLicense: "",
+    companyName: "",
+    businessAddress: "",
+    postalAddress: "",
+    email: "",
+    officePhone: "",
+    mobilePhone: "",
+    fax: "",
+    website: "",
+    companyLicenseNo: "", // ✅ CORRECT FIELD NAME (was "companyLicense")
     region: "",
     coreBusiness: "",
     industryType: "",
     status: "ACTIVE" as MemberStatus,
   });
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => // Updated type to include HTMLTextAreaElement
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setForm({ ...form, [e.target.name]: e.target.value });
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -38,14 +57,16 @@ export default function AddContractorForm({ onSuccess }: { onSuccess?: () => voi
       age: form.age ? Number(form.age) : null,
       membershipDate: form.membershipDate || null,
     };
+
     const res = await fetch("/api/contractors", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
+
     if (res.ok) {
       alert("Member added!");
-      // Reset form after successful submission
+      // Reset form
       setForm({
         name: "",
         gender: "",
@@ -53,7 +74,6 @@ export default function AddContractorForm({ onSuccess }: { onSuccess?: () => voi
         nationalId: "",
         membershipDate: "",
         companyName: "",
-        companyRegNo: "",
         businessAddress: "",
         postalAddress: "",
         email: "",
@@ -61,7 +81,7 @@ export default function AddContractorForm({ onSuccess }: { onSuccess?: () => voi
         mobilePhone: "",
         fax: "",
         website: "",
-        companyLicense: "",
+        companyLicenseNo: "", // ✅
         region: "",
         coreBusiness: "",
         industryType: "",
@@ -69,7 +89,7 @@ export default function AddContractorForm({ onSuccess }: { onSuccess?: () => voi
       });
       onSuccess?.();
     } else {
-      const errorData = await res.json().catch(() => ({})); // Attempt to parse error response
+      const errorData = await res.json().catch(() => ({}));
       alert(errorData.error || "Failed to add member");
     }
   };
@@ -83,7 +103,7 @@ export default function AddContractorForm({ onSuccess }: { onSuccess?: () => voi
         p: 4,
         borderRadius: 3,
         boxShadow: "0 4px 20px rgba(0,0,0,0.3)",
-        maxWidth: 600, // Slightly wider to accommodate more fields
+        maxWidth: 600,
         mx: "auto",
       }}
     >
@@ -101,15 +121,7 @@ export default function AddContractorForm({ onSuccess }: { onSuccess?: () => voi
           required
           fullWidth
           variant="outlined"
-          sx={{
-            "& .MuiOutlinedInput-root": {
-              backgroundColor: "rgba(255,255,255,0.04)",
-              "&:hover fieldset": { borderColor: "rgba(255,255,255,0.24)" },
-              "&.Mui-focused fieldset": { borderColor: "primary.main" },
-            },
-            "& .MuiInputLabel-root": { color: "rgba(255,255,255,0.7)" },
-            "& .MuiOutlinedInput-input": { color: "white" },
-          }}
+          sx={fieldSx}
         />
 
         {/* Gender */}
@@ -120,15 +132,7 @@ export default function AddContractorForm({ onSuccess }: { onSuccess?: () => voi
           onChange={handleChange}
           fullWidth
           variant="outlined"
-          sx={{
-            "& .MuiOutlinedInput-root": {
-              backgroundColor: "rgba(255,255,255,0.04)",
-              "&:hover fieldset": { borderColor: "rgba(255,255,255,0.24)" },
-              "&.Mui-focused fieldset": { borderColor: "primary.main" },
-            },
-            "& .MuiInputLabel-root": { color: "rgba(255,255,255,0.7)" },
-            "& .MuiOutlinedInput-input": { color: "white" },
-          }}
+          sx={fieldSx}
         />
 
         {/* Age */}
@@ -140,15 +144,7 @@ export default function AddContractorForm({ onSuccess }: { onSuccess?: () => voi
           onChange={handleChange}
           fullWidth
           variant="outlined"
-          sx={{
-            "& .MuiOutlinedInput-root": {
-              backgroundColor: "rgba(255,255,255,0.04)",
-              "&:hover fieldset": { borderColor: "rgba(255,255,255,0.24)" },
-              "&.Mui-focused fieldset": { borderColor: "primary.main" },
-            },
-            "& .MuiInputLabel-root": { color: "rgba(255,255,255,0.7)" },
-            "& .MuiOutlinedInput-input": { color: "white" },
-          }}
+          sx={fieldSx}
         />
 
         {/* National ID */}
@@ -159,15 +155,7 @@ export default function AddContractorForm({ onSuccess }: { onSuccess?: () => voi
           onChange={handleChange}
           fullWidth
           variant="outlined"
-          sx={{
-            "& .MuiOutlinedInput-root": {
-              backgroundColor: "rgba(255,255,255,0.04)",
-              "&:hover fieldset": { borderColor: "rgba(255,255,255,0.24)" },
-              "&.Mui-focused fieldset": { borderColor: "primary.main" },
-            },
-            "& .MuiInputLabel-root": { color: "rgba(255,255,255,0.7)" },
-            "& .MuiOutlinedInput-input": { color: "white" },
-          }}
+          sx={fieldSx}
         />
 
         {/* Date of Membership */}
@@ -180,69 +168,29 @@ export default function AddContractorForm({ onSuccess }: { onSuccess?: () => voi
           fullWidth
           variant="outlined"
           InputLabelProps={{ shrink: true }}
-          sx={{
-            "& .MuiOutlinedInput-root": {
-              backgroundColor: "rgba(255,255,255,0.04)",
-              "&:hover fieldset": { borderColor: "rgba(255,255,255,0.24)" },
-              "&.Mui-focused fieldset": { borderColor: "primary.main" },
-            },
-            "& .MuiInputLabel-root": { color: "rgba(255,255,255,0.7)" },
-            "& .MuiOutlinedInput-input": { color: "white" },
-          }}
-        />
-<TextField
-      label="Company Name"
-      name="companyName"
-      value={form.companyName}
-      onChange={handleChange}
-      fullWidth
-      variant="outlined"
-      sx={{
-        "& .MuiOutlinedInput-root": {
-          backgroundColor: "rgba(255,255,255,0.04)",
-          "&:hover fieldset": { borderColor: "rgba(255,255,255,0.24)" },
-          "&.Mui-focused fieldset": { borderColor: "primary.main" },
-        },
-        "& .MuiInputLabel-root": { color: "rgba(255,255,255,0.7)" },
-        "& .MuiOutlinedInput-input": { color: "white" },
-      }}
-    />
-        {/* Company Registration No. */}
-        <TextField
-          label="Company Registration No."
-          name="companyRegNo"
-          value={form.companyRegNo}
-          onChange={handleChange}
-          fullWidth
-          variant="outlined"
-          sx={{
-            "& .MuiOutlinedInput-root": {
-              backgroundColor: "rgba(255,255,255,0.04)",
-              "&:hover fieldset": { borderColor: "rgba(255,255,255,0.24)" },
-              "&.Mui-focused fieldset": { borderColor: "primary.main" },
-            },
-            "& .MuiInputLabel-root": { color: "rgba(255,255,255,0.7)" },
-            "& .MuiOutlinedInput-input": { color: "white" },
-          }}
+          sx={fieldSx}
         />
 
-        {/* Company License */}
+        {/* Company Name */}
         <TextField
-          label="Company License"
-          name="companyLicense"
-          value={form.companyLicense}
+          label="Company Name"
+          name="companyName"
+          value={form.companyName}
           onChange={handleChange}
           fullWidth
           variant="outlined"
-          sx={{
-            "& .MuiOutlinedInput-root": {
-              backgroundColor: "rgba(255,255,255,0.04)",
-              "&:hover fieldset": { borderColor: "rgba(255,255,255,0.24)" },
-              "&.Mui-focused fieldset": { borderColor: "primary.main" },
-            },
-            "& .MuiInputLabel-root": { color: "rgba(255,255,255,0.7)" },
-            "& .MuiOutlinedInput-input": { color: "white" },
-          }}
+          sx={fieldSx}
+        />
+
+        {/* Company License No */}
+        <TextField
+          label="Company License"
+          name="companyLicenseNo" // ✅
+          value={form.companyLicenseNo} // ✅
+          onChange={handleChange}
+          fullWidth
+          variant="outlined"
+          sx={fieldSx}
         />
 
         {/* Business Address */}
@@ -255,15 +203,7 @@ export default function AddContractorForm({ onSuccess }: { onSuccess?: () => voi
           multiline
           rows={3}
           variant="outlined"
-          sx={{
-            "& .MuiOutlinedInput-root": {
-              backgroundColor: "rgba(255,255,255,0.04)",
-              "&:hover fieldset": { borderColor: "rgba(255,255,255,0.24)" },
-              "&.Mui-focused fieldset": { borderColor: "primary.main" },
-            },
-            "& .MuiInputLabel-root": { color: "rgba(255,255,255,0.7)" },
-            "& .MuiOutlinedInput-input": { color: "white" },
-          }}
+          sx={fieldSx}
         />
 
         {/* Postal Address */}
@@ -276,15 +216,7 @@ export default function AddContractorForm({ onSuccess }: { onSuccess?: () => voi
           multiline
           rows={3}
           variant="outlined"
-          sx={{
-            "& .MuiOutlinedInput-root": {
-              backgroundColor: "rgba(255,255,255,0.04)",
-              "&:hover fieldset": { borderColor: "rgba(255,255,255,0.24)" },
-              "&.Mui-focused fieldset": { borderColor: "primary.main" },
-            },
-            "& .MuiInputLabel-root": { color: "rgba(255,255,255,0.7)" },
-            "& .MuiOutlinedInput-input": { color: "white" },
-          }}
+          sx={fieldSx}
         />
 
         {/* Email */}
@@ -296,15 +228,7 @@ export default function AddContractorForm({ onSuccess }: { onSuccess?: () => voi
           onChange={handleChange}
           fullWidth
           variant="outlined"
-          sx={{
-            "& .MuiOutlinedInput-root": {
-              backgroundColor: "rgba(255,255,255,0.04)",
-              "&:hover fieldset": { borderColor: "rgba(255,255,255,0.24)" },
-              "&.Mui-focused fieldset": { borderColor: "primary.main" },
-            },
-            "& .MuiInputLabel-root": { color: "rgba(255,255,255,0.7)" },
-            "& .MuiOutlinedInput-input": { color: "white" },
-          }}
+          sx={fieldSx}
         />
 
         {/* Office Phone */}
@@ -315,15 +239,7 @@ export default function AddContractorForm({ onSuccess }: { onSuccess?: () => voi
           onChange={handleChange}
           fullWidth
           variant="outlined"
-          sx={{
-            "& .MuiOutlinedInput-root": {
-              backgroundColor: "rgba(255,255,255,0.04)",
-              "&:hover fieldset": { borderColor: "rgba(255,255,255,0.24)" },
-              "&.Mui-focused fieldset": { borderColor: "primary.main" },
-            },
-            "& .MuiInputLabel-root": { color: "rgba(255,255,255,0.7)" },
-            "& .MuiOutlinedInput-input": { color: "white" },
-          }}
+          sx={fieldSx}
         />
 
         {/* Mobile Phone */}
@@ -334,15 +250,7 @@ export default function AddContractorForm({ onSuccess }: { onSuccess?: () => voi
           onChange={handleChange}
           fullWidth
           variant="outlined"
-          sx={{
-            "& .MuiOutlinedInput-root": {
-              backgroundColor: "rgba(255,255,255,0.04)",
-              "&:hover fieldset": { borderColor: "rgba(255,255,255,0.24)" },
-              "&.Mui-focused fieldset": { borderColor: "primary.main" },
-            },
-            "& .MuiInputLabel-root": { color: "rgba(255,255,255,0.7)" },
-            "& .MuiOutlinedInput-input": { color: "white" },
-          }}
+          sx={fieldSx}
         />
 
         {/* Fax */}
@@ -353,15 +261,7 @@ export default function AddContractorForm({ onSuccess }: { onSuccess?: () => voi
           onChange={handleChange}
           fullWidth
           variant="outlined"
-          sx={{
-            "& .MuiOutlinedInput-root": {
-              backgroundColor: "rgba(255,255,255,0.04)",
-              "&:hover fieldset": { borderColor: "rgba(255,255,255,0.24)" },
-              "&.Mui-focused fieldset": { borderColor: "primary.main" },
-            },
-            "& .MuiInputLabel-root": { color: "rgba(255,255,255,0.7)" },
-            "& .MuiOutlinedInput-input": { color: "white" },
-          }}
+          sx={fieldSx}
         />
 
         {/* Website */}
@@ -372,15 +272,7 @@ export default function AddContractorForm({ onSuccess }: { onSuccess?: () => voi
           onChange={handleChange}
           fullWidth
           variant="outlined"
-          sx={{
-            "& .MuiOutlinedInput-root": {
-              backgroundColor: "rgba(255,255,255,0.04)",
-              "&:hover fieldset": { borderColor: "rgba(255,255,255,0.24)" },
-              "&.Mui-focused fieldset": { borderColor: "primary.main" },
-            },
-            "& .MuiInputLabel-root": { color: "rgba(255,255,255,0.7)" },
-            "& .MuiOutlinedInput-input": { color: "white" },
-          }}
+          sx={fieldSx}
         />
 
         {/* Region */}
@@ -391,15 +283,7 @@ export default function AddContractorForm({ onSuccess }: { onSuccess?: () => voi
           onChange={handleChange}
           fullWidth
           variant="outlined"
-          sx={{
-            "& .MuiOutlinedInput-root": {
-              backgroundColor: "rgba(255,255,255,0.04)",
-              "&:hover fieldset": { borderColor: "rgba(255,255,255,0.24)" },
-              "&.Mui-focused fieldset": { borderColor: "primary.main" },
-            },
-            "& .MuiInputLabel-root": { color: "rgba(255,255,255,0.7)" },
-            "& .MuiOutlinedInput-input": { color: "white" },
-          }}
+          sx={fieldSx}
         />
 
         {/* Core Business */}
@@ -410,15 +294,7 @@ export default function AddContractorForm({ onSuccess }: { onSuccess?: () => voi
           onChange={handleChange}
           fullWidth
           variant="outlined"
-          sx={{
-            "& .MuiOutlinedInput-root": {
-              backgroundColor: "rgba(255,255,255,0.04)",
-              "&:hover fieldset": { borderColor: "rgba(255,255,255,0.24)" },
-              "&.Mui-focused fieldset": { borderColor: "primary.main" },
-            },
-            "& .MuiInputLabel-root": { color: "rgba(255,255,255,0.7)" },
-            "& .MuiOutlinedInput-input": { color: "white" },
-          }}
+          sx={fieldSx}
         />
 
         {/* Industry Type */}
@@ -429,26 +305,18 @@ export default function AddContractorForm({ onSuccess }: { onSuccess?: () => voi
           onChange={handleChange}
           fullWidth
           variant="outlined"
-          sx={{
-            "& .MuiOutlinedInput-root": {
-              backgroundColor: "rgba(255,255,255,0.04)",
-              "&:hover fieldset": { borderColor: "rgba(255,255,255,0.24)" },
-              "&.Mui-focused fieldset": { borderColor: "primary.main" },
-            },
-            "& .MuiInputLabel-root": { color: "rgba(255,255,255,0.7)" },
-            "& .MuiOutlinedInput-input": { color: "white" },
-          }}
+          sx={fieldSx}
         />
 
         {/* Status */}
         <FormControl fullWidth>
-          <InputLabel id="status-label" sx={{ color: "rgba(255,255,255,0.7)" }}>
+          <InputLabel id="add-status-label" sx={{ color: "rgba(255,255,255,0.7)" }}>
             Status
           </InputLabel>
           <Select
-            labelId="status-label"
+            labelId="add-status-label"
             label="Status"
-            name="status" // Add name for consistent handleChange
+            name="status"
             value={form.status}
             onChange={(e) => setForm((f) => ({ ...f, status: e.target.value as MemberStatus }))}
             sx={{
